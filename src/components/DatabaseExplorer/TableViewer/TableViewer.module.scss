@@ -120,10 +120,24 @@
     color: #dbdee1;
     font-size: 13px;
     text-align: left;
+    position: relative;
 
     &.numberCell,
     &.booleanCell {
       text-align: right;
+    }
+
+    &.editableCell {
+      cursor: pointer;
+
+      &:hover {
+        background: rgba(88, 101, 242, 0.08);
+      }
+    }
+
+    &.editedCell {
+      background: rgba(250, 166, 26, 0.1);
+      border-bottom-color: rgba(250, 166, 26, 0.2);
     }
   }
 
@@ -136,6 +150,18 @@
   white-space: nowrap;
   display: inline-block;
   width: 100%;
+}
+
+.cellInput {
+  width: 100%;
+  background: #2b2d31;
+  border: 2px solid #5865f2;
+  border-radius: 4px;
+  color: #dbdee1;
+  font-size: 13px;
+  padding: 2px 4px;
+  outline: none;
+  font-family: inherit;
 }
 
 .nullValue {
@@ -231,5 +257,86 @@
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+.previewContainer {
+  background: #2b2d31;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  margin: 12px;
+  max-height: 300px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.previewHeader {
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  h3 {
+    margin: 0;
+    color: #f2f3f5;
+    font-size: 16px;
+    font-weight: 600;
+  }
+}
+
+.closeBtn {
+  background: transparent;
+  border: none;
+  color: #b5bac1;
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: all 0.15s ease;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover {
+    background: rgba(79, 84, 92, 0.32);
+    color: #dbdee1;
+  }
+}
+
+.previewContent {
+  padding: 16px;
+  overflow: auto;
+  flex: 1;
+}
+
+.previewInfo {
+  color: #949ba4;
+  font-size: 13px;
+  margin-bottom: 12px;
+  font-style: italic;
+}
+
+.sqlQuery {
+  background: #1e1f22;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+  padding: 12px;
+  margin-bottom: 8px;
+  color: #5865f2;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+
+  &:last-child {
+    margin-bottom: 0;
   }
 }

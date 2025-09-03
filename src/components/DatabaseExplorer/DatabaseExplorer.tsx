@@ -225,6 +225,8 @@ const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection }) => {
             tableName={selectedTable}
             data={tableData}
             loading={loading}
+            connectionId={connection.id}
+            onRefresh={() => selectedTable && handleTableSelect(selectedTable)}
           />
         </div>
       </div>

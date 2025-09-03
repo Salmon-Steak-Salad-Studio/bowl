@@ -1,11 +1,11 @@
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-use tauri::{command, Emitter, Manager, State, TitleBarStyle, WebviewUrl, WebviewWindowBuilder};
-use std::sync::Arc;
-use tokio::sync::RwLock;
 use std::collections::HashMap;
+use std::sync::Arc;
+use tauri::{command, Emitter, Manager, State, TitleBarStyle, WebviewUrl, WebviewWindowBuilder};
+use tokio::sync::RwLock;
 
 mod database;
-use database::{DbPool, TableInfo, TableData};
+use database::{DbPool, TableData, TableInfo, TableUpdate};
 
 #[command]
 async fn open_connection_window(app: tauri::AppHandle) -> Result<(), String> {
@@ -44,10 +44,10 @@ async fn connect_database(
     connections: State<'_, DbConnections>,
 ) -> Result<String, String> {
     let pool = DbPool::connect(&database_url).await?;
-    
+
     let mut conns = connections.write().await;
     conns.insert(connection_id.clone(), pool);
-    
+
     Ok(format!("Connected to database: {}", connection_id))
 }
 
@@ -58,7 +58,7 @@ async fn disconnect_database(
 ) -> Result<String, String> {
     let mut conns = connections.write().await;
     conns.remove(&connection_id);
-    
+
     Ok(format!("Disconnected from database: {}", connection_id))
 }
 
@@ -68,7 +68,7 @@ async fn get_tables(
     connections: State<'_, DbConnections>,
 ) -> Result<Vec<TableInfo>, String> {
     let conns = connections.read().await;
-    
+
     if let Some(pool) = conns.get(&connection_id) {
         pool.get_tables().await
     } else {
@@ -84,10 +84,26 @@ async fn get_table_data(
     connections: State<'_, DbConnections>,
 ) -> Result<TableData, String> {
     let conns = connections.read().await;
-    
+
     if let Some(pool) = conns.get(&connection_id) {
         let limit = limit.unwrap_or(100);
         pool.get_table_data(&table_name, limit).await
+    } else {
+        Err(format!("Connection not found: {}", connection_id))
+    }
+}
+
+#[command]
+async fn update_table_data(
+    connection_id: String,
+    table_name: String,
+    updates: Vec<TableUpdate>,
+    connections: State<'_, DbConnections>,
+) -> Result<String, String> {
+    let conns = connections.read().await;
+
+    if let Some(pool) = conns.get(&connection_id) {
+        pool.update_table_data(&table_name, updates).await
     } else {
         Err(format!("Connection not found: {}", connection_id))
     }
@@ -97,7 +113,7 @@ async fn get_table_data(
 // https://github.com/tauri-apps/tauri/issues/4316
 pub fn run() {
     let connections: DbConnections = Arc::new(RwLock::new(HashMap::new()));
-    
+
     tauri::Builder::default()
         .manage(connections)
         .invoke_handler(tauri::generate_handler![
@@ -105,7 +121,8 @@ pub fn run() {
             connect_database,
             disconnect_database,
             get_tables,
-            get_table_data
+            get_table_data,
+            update_table_data
         ])
         .setup(|app| {
             let win_builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
