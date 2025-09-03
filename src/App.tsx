@@ -96,8 +96,7 @@ function App() {
       <main className={styles.container}>
         {activeConnection ? (
           <DatabaseExplorer 
-            connectionName={activeConnection.name}
-            databaseType={activeConnection.type}
+            connection={activeConnection}
           />
         ) : (
           <div className={styles.emptyState}>

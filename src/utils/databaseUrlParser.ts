@@ -76,8 +76,17 @@ export function parseDatabaseUrl(url: string): Partial<ConnectionFormData> | nul
   }
 }
 
-export function buildDatabaseUrl(formData: ConnectionFormData): string {
-  const { type, username, password, host, port, database, ssl } = formData;
+export function buildDatabaseUrl(formData: Partial<ConnectionFormData> | { 
+  type: DatabaseType;
+  username?: string;
+  password?: string;
+  host?: string;
+  port?: string | number;
+  database?: string;
+  ssl?: boolean;
+}): string {
+  const { type, username, password, host, database, ssl } = formData;
+  const port = formData.port?.toString();
   
   if (type === 'sqlite') {
     return database ? `sqlite://${database}` : 'sqlite://:memory:';

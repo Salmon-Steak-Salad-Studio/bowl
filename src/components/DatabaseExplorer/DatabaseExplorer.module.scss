@@ -106,3 +106,40 @@
   min-width: 0; // Prevent flex child from overflowing
   overflow: hidden;
 }
+
+.errorState {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  
+  h2 {
+    color: #ed4245;
+    margin-bottom: 16px;
+  }
+  
+  p {
+    color: #949ba4;
+    margin-bottom: 24px;
+    max-width: 500px;
+    text-align: center;
+  }
+  
+  button {
+    padding: 10px 24px;
+    background: #5865f2;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    
+    &:hover {
+      background: #4752c4;
+    }
+  }
+}
