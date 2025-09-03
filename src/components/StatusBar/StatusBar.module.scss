@@ -10,6 +10,19 @@
   align-items: center;
   padding: 0 12px;
   z-index: 1000;
+  transition: border-color 0.2s ease;
+  
+  &.success {
+    border-top-color: rgba(67, 181, 129, 0.3);
+  }
+  
+  &.warning {
+    border-top-color: rgba(250, 166, 26, 0.3);
+  }
+  
+  &.error {
+    border-top-color: rgba(237, 66, 69, 0.3);
+  }
 }
 
 .message {

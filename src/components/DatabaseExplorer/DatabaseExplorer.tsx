@@ -8,7 +8,6 @@ import { buildDatabaseUrl } from '../../utils/databaseUrlParser';
 
 interface DatabaseExplorerProps {
   connection: DatabaseConnection;
-  onStatusChange?: (message: string) => void;
 }
 
 interface TableInfo {
@@ -22,7 +21,9 @@ interface TableData {
   rows: any[][];
 }
 
-const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection, onStatusChange }) => {
+import { useStatus } from '../../stores/statusStore';
+
+const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection }) => {
   const [tables, setTables] = useState<TableInfo[]>([]);
   const [selectedTable, setSelectedTable] = useState<string | null>(null);
   const [tableData, setTableData] = useState<TableData | null>(null);
@@ -32,6 +33,7 @@ const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection, onStatu
   const [leftPanelWidth, setLeftPanelWidth] = useState(300);
   const [isDragging, setIsDragging] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const status = useStatus();
 
   const handleMouseDown = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -103,6 +105,7 @@ const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection, onStatu
 
       console.log('Connected successfully');
       setIsConnected(true);
+      status.setSuccess('Database connected');
 
       // Load tables
       await loadTables();
@@ -110,6 +113,7 @@ const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection, onStatu
       console.error('Failed to connect:', err);
       setError(err as string);
       setIsConnected(false);
+      status.setError(`Connection failed: ${err}`);
     } finally {
       setLoading(false);
     }
@@ -129,24 +133,25 @@ const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection, onStatu
   const loadTables = async () => {
     try {
       console.log('Loading tables for connection:', connection.id);
-      onStatusChange?.('Loading tables...');
+      status.setInfo('Loading tables...');
       const tablesData = await invoke<TableInfo[]>('get_tables', {
         connectionId: connection.id
       });
 
       console.log('Tables loaded:', tablesData);
       setTables(tablesData);
-      onStatusChange?.(`${tablesData.length} tables loaded`);
+      status.setSuccess(`${tablesData.length} tables loaded`);
     } catch (err) {
       console.error('Failed to load tables:', err);
       setError(err as string);
+      status.setError(`Failed to load tables: ${err}`);
     }
   };
 
   const handleTableSelect = async (tableName: string) => {
     setLoading(true);
     setSelectedTable(tableName);
-    onStatusChange?.(`Loading table ${tableName}...`);
+    status.setInfo(`Loading table ${tableName}...`);
     setTableData(null);
     setError(null);
 
@@ -158,10 +163,11 @@ const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection, onStatu
       });
 
       setTableData(data);
-      onStatusChange?.(`Table ${tableName}: ${data.rows.length} rows`);
+      status.setSuccess(`Table ${tableName}: ${data.rows.length} rows`);
     } catch (err) {
       console.error('Failed to load table data:', err);
       setError(err as string);
+      status.setError(`Failed to load table data: ${err}`);
     } finally {
       setLoading(false);
     }

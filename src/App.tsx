@@ -6,13 +6,14 @@ import Sidebar from "./components/sidebar/Sidebar";
 import DatabaseExplorer from "./components/DatabaseExplorer/DatabaseExplorer";
 import StatusBar from "./components/StatusBar/StatusBar";
 import { DatabaseConnection, ConnectionFormData } from "./types/database";
+import { useStatus } from "./stores/statusStore";
 import styles from "./App.module.scss";
 import WindowTitleBar from "./windows/connection/components/titlebar/TitleBar";
 
 function App() {
   const [connections, setConnections] = useState<DatabaseConnection[]>([]);
   const [activeConnectionId, setActiveConnectionId] = useState<string | null>(null);
-  const [statusMessage, setStatusMessage] = useState<string>('Ready');
+  const status = useStatus();
 
 
   useEffect(() => {
@@ -78,7 +79,7 @@ function App() {
       const updatedConnections = [...connections];
       setConnections(updatedConnections);
       localStorage.setItem('dbConnections', JSON.stringify(updatedConnections));
-      setStatusMessage(`Connected to ${connection.name}`);
+      status.setInfo(`Connected to ${connection.name}`);
     }
   };
 
@@ -100,7 +101,6 @@ function App() {
         {activeConnection ? (
           <DatabaseExplorer 
             connection={activeConnection}
-            onStatusChange={setStatusMessage}
           />
         ) : (
           <div className={styles.emptyState}>
@@ -126,7 +126,7 @@ function App() {
           </div>
         )}
       </main>
-      <StatusBar message={statusMessage} />
+      <StatusBar />
     </>
   );
 }

@@ -1,14 +1,13 @@
 import React from 'react';
+import { useStatusStore } from '../../stores/statusStore';
 import styles from './StatusBar.module.scss';
 
-interface StatusBarProps {
-  message?: string;
-}
-
-const StatusBar: React.FC<StatusBarProps> = ({ message }) => {
+const StatusBar: React.FC = () => {
+  const { message, type } = useStatusStore();
+  
   return (
-    <div className={styles.statusBar}>
-      <span className={styles.message}>{message || 'Ready'}</span>
+    <div className={`${styles.statusBar} ${styles[type]}`}>
+      <span className={styles.message}>{message}</span>
     </div>
   );
 };
