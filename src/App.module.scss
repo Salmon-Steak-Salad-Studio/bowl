@@ -1,0 +1,292 @@
+:root {
+  font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  color: #0f0f0f;
+  background-color: #f6f6f6;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+}
+
+:global(body) {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #313338;
+}
+
+:global(#root) {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.container {
+  margin: 0;
+  margin-left: 72px;
+  margin-top: 48px;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  flex: 1;
+  overflow-y: auto;
+  background: #313338;
+}
+
+.logo {
+  height: 6em;
+  padding: 1.5em;
+  will-change: filter;
+  transition: 0.75s;
+
+  &.vite:hover {
+    filter: drop-shadow(0 0 2em #747bff);
+  }
+
+  &.react:hover {
+    filter: drop-shadow(0 0 2em #61dafb);
+  }
+
+  &.tauri:hover {
+    filter: drop-shadow(0 0 2em #24c8db);
+  }
+}
+
+.row {
+  display: flex;
+  justify-content: center;
+}
+
+:global(a) {
+  font-weight: 500;
+  color: #646cff;
+  text-decoration: inherit;
+
+  &:hover {
+    color: #535bf2;
+  }
+}
+
+:global(h1) {
+  text-align: center;
+}
+
+:global(input),
+:global(button) {
+  border-radius: 8px;
+  border: 1px solid transparent;
+  padding: 0.6em 1.2em;
+  font-size: 1em;
+  font-weight: 500;
+  font-family: inherit;
+  color: #0f0f0f;
+  background-color: #ffffff;
+  transition: border-color 0.25s;
+  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.2);
+}
+
+:global(button) {
+  cursor: pointer;
+
+  &:hover {
+    border-color: #396cd8;
+  }
+
+  &:active {
+    border-color: #396cd8;
+    background-color: #e8e8e8;
+  }
+}
+
+:global(input),
+:global(button) {
+  outline: none;
+}
+
+#greetInput {
+  margin-right: 5px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color: #f6f6f6;
+    background-color: #2f2f2f;
+  }
+
+  :global(a):hover {
+    color: #24c8db;
+  }
+
+  :global(input),
+  :global(button) {
+    color: #ffffff;
+    background-color: #0f0f0f98;
+  }
+
+  :global(button):active {
+    background-color: #0f0f0f69;
+  }
+}
+
+// SQL Explorer specific styles
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #b5bac1;
+
+  h1 {
+    font-size: 32px;
+    margin-bottom: 12px;
+    color: #f2f3f5;
+  }
+
+  p {
+    font-size: 16px;
+    margin-bottom: 48px;
+    color: #949ba4;
+  }
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 32px;
+  max-width: 800px;
+  width: 100%;
+}
+
+.feature {
+  text-align: center;
+  padding: 24px;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.1);
+    transform: translateY(-2px);
+  }
+}
+
+.featureIcon {
+  font-size: 48px;
+  display: block;
+  margin-bottom: 16px;
+}
+
+.feature h3 {
+  font-size: 18px;
+  margin-bottom: 8px;
+  color: #f2f3f5;
+}
+
+.feature p {
+  font-size: 14px;
+  color: #949ba4;
+  margin: 0;
+}
+
+.connectionDetails {
+  padding: 24px;
+  max-width: 1200px;
+
+  h1 {
+    color: #f2f3f5;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+}
+
+.connectionInfo {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 24px;
+  display: flex;
+  gap: 32px;
+  flex-wrap: wrap;
+
+  p {
+    margin: 0;
+    color: #b5bac1;
+    font-size: 14px;
+  }
+
+  strong {
+    color: #f2f3f5;
+    margin-right: 8px;
+  }
+}
+
+.statusConnected {
+  color: #43b581;
+  font-weight: 500;
+}
+
+.queryArea {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  padding: 20px;
+
+  h2 {
+    color: #f2f3f5;
+    margin-bottom: 16px;
+    font-size: 18px;
+  }
+}
+
+.queryEditor {
+  width: 100%;
+  min-height: 200px;
+  padding: 12px;
+  background: #1e1f22;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+  color: #dbdee1;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-size: 14px;
+  resize: vertical;
+  margin-bottom: 16px;
+
+  &:focus {
+    outline: none;
+    border-color: #5865f2;
+    background: #232428;
+  }
+}
+
+.btnExecute {
+  background: #5865f2;
+  color: white;
+  border: none;
+  padding: 10px 24px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: #4752c4;
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}

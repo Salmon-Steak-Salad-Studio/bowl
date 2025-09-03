@@ -1,0 +1,168 @@
+.sidebar {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 72px;
+  background: #1e1f22;
+  display: flex;
+  flex-direction: column;
+  z-index: 100;
+  border-right: 1px solid rgba(0, 0, 0, 0.2);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  margin-top: 48px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.addConnectionBtn {
+  width: 48px;
+  height: 48px;
+  border: 2px dashed #5865f2;
+  background: transparent;
+  color: #5865f2;
+  cursor: pointer;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  font-size: 24px;
+  font-weight: 300;
+
+  &:hover {
+    background: rgba(88, 101, 242, 0.1);
+    border-color: #4752c4;
+    transform: scale(1.05);
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
+}
+
+.btnIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.connections {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 0;
+  gap: 8px;
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 2px;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+  }
+}
+
+.connectionTab {
+  width: 48px;
+  height: 48px;
+  border: none;
+  background: #2b2d31;
+  color: #dbdee1;
+  cursor: pointer;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  position: relative;
+  font-size: 20px;
+
+  &:hover {
+    background: #383a40;
+    border-radius: 16px;
+    transform: translateX(2px);
+
+    .indicator {
+      height: 20px;
+    }
+  }
+
+  &.active {
+    background: #5865f2;
+    color: white;
+
+    &:hover {
+      background: #4752c4;
+    }
+
+    .indicator {
+      height: 40px;
+      background: white;
+    }
+  }
+}
+
+.indicator {
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 0;
+  background: #5865f2;
+  border-radius: 0 4px 4px 0;
+  transition: height 0.2s ease;
+}
+
+.connectionIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+// Light theme
+@media (prefers-color-scheme: light) {
+  .sidebar {
+    background: #f2f3f5;
+    border-right: 1px solid #e3e5e8;
+  }
+
+  .connectionTab {
+    color: #4e5058;
+
+    &:hover {
+      background: rgba(79, 84, 92, 0.08);
+      color: #313338;
+    }
+
+    &.active {
+      background: #5865f2;
+      color: white;
+
+      &:hover {
+        background: #4752c4;
+        color: white;
+      }
+    }
+  }
+}
