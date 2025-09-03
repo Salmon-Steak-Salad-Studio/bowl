@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import TableList from './TableList/TableList';
 import TableViewer from './TableViewer/TableViewer';
@@ -29,11 +29,47 @@ const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection, onStatu
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isConnected, setIsConnected] = useState(false);
+  const [leftPanelWidth, setLeftPanelWidth] = useState(300);
+  const [isDragging, setIsDragging] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleMouseMove = (e: MouseEvent) => {
+    if (!isDragging || !containerRef.current) return;
+
+    const containerRect = containerRef.current.getBoundingClientRect();
+    const newWidth = e.clientX - containerRect.left;
+
+    // Limit the width between 200 and 600 pixels
+    if (newWidth >= 200 && newWidth <= 600) {
+      setLeftPanelWidth(newWidth);
+    }
+  };
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+  };
+
+  useEffect(() => {
+    if (isDragging) {
+      document.addEventListener('mousemove', handleMouseMove);
+      document.addEventListener('mouseup', handleMouseUp);
+      return () => {
+        document.removeEventListener('mousemove', handleMouseMove);
+        document.removeEventListener('mouseup', handleMouseUp);
+      };
+    }
+  }, [isDragging]);
+
 
   // Connect to database on mount
   useEffect(() => {
     connectToDatabase();
-    
+
     // Cleanup on unmount
     return () => {
       disconnectDatabase();
@@ -44,7 +80,7 @@ const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection, onStatu
     try {
       setLoading(true);
       setError(null);
-      
+
       // Build database URL from connection info
       const databaseUrl = connection.url || buildDatabaseUrl({
         type: connection.type,
@@ -55,19 +91,19 @@ const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection, onStatu
         password: connection.password || '',
         ssl: connection.ssl || false
       });
-      
+
       console.log('Connecting to database with URL:', databaseUrl);
       console.log('Connection ID:', connection.id);
-      
+
       // Connect to database
       await invoke('connect_database', {
         connectionId: connection.id,
         databaseUrl
       });
-      
+
       console.log('Connected successfully');
       setIsConnected(true);
-      
+
       // Load tables
       await loadTables();
     } catch (err) {
@@ -97,7 +133,7 @@ const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection, onStatu
       const tablesData = await invoke<TableInfo[]>('get_tables', {
         connectionId: connection.id
       });
-      
+
       console.log('Tables loaded:', tablesData);
       setTables(tablesData);
       onStatusChange?.(`${tablesData.length} tables loaded`);
@@ -113,14 +149,14 @@ const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection, onStatu
     onStatusChange?.(`Loading table ${tableName}...`);
     setTableData(null);
     setError(null);
-    
+
     try {
       const data = await invoke<TableData>('get_table_data', {
         connectionId: connection.id,
         tableName,
         limit: 100
       });
-      
+
       setTableData(data);
       onStatusChange?.(`Table ${tableName}: ${data.rows.length} rows`);
     } catch (err) {
@@ -162,15 +198,23 @@ const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection, onStatu
         </button>
       </div> */}
 
-      <div className={styles.splitView}>
-        <div className={styles.sidebar}>
+      <div className={styles.splitView} ref={containerRef}>
+        <div className={styles.leftPanel} style={{ width: `${leftPanelWidth}px` }}>
           <TableList
             tables={tables}
             selectedTable={selectedTable}
             onTableSelect={handleTableSelect}
           />
         </div>
-        <div className={styles.content}>
+        
+        <div
+          className={`${styles.divider} ${isDragging ? styles.dragging : ''}`}
+          onMouseDown={handleMouseDown}
+        >
+          <div className={styles.dividerLine}></div>
+        </div>
+
+        <div className={styles.rightPanel} style={{ width: `calc(100% - ${leftPanelWidth}px - 5px)` }}>
           <TableViewer
             tableName={selectedTable}
             data={tableData}
