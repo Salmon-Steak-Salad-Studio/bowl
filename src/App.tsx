@@ -3,6 +3,7 @@ import { platform } from "@tauri-apps/plugin-os";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import Sidebar from "./components/sidebar/Sidebar";
+import DatabaseExplorer from "./components/DatabaseExplorer/DatabaseExplorer";
 import { DatabaseConnection, ConnectionFormData } from "./types/database";
 import styles from "./App.module.scss";
 import WindowTitleBar from "./windows/connection/components/titlebar/TitleBar";
@@ -94,24 +95,10 @@ function App() {
       {/* <TitleBar /> */}
       <main className={styles.container}>
         {activeConnection ? (
-          <div className={styles.connectionDetails}>
-            <h1>🗄️ {activeConnection.name}</h1>
-            <div className={styles.connectionInfo}>
-              <p><strong>Type:</strong> {activeConnection.type.toUpperCase()}</p>
-              <p><strong>Host:</strong> {activeConnection.host || 'N/A'}</p>
-              <p><strong>Database:</strong> {activeConnection.database || 'N/A'}</p>
-              <p><strong>Status:</strong> <span className={styles.statusConnected}>● Connected</span></p>
-            </div>
-            <div className={styles.queryArea}>
-              <h2>Query Editor</h2>
-              <textarea
-                className={styles.queryEditor}
-                placeholder="Enter your SQL query here..."
-                rows={10}
-              />
-              <button className={styles.btnExecute}>Execute Query</button>
-            </div>
-          </div>
+          <DatabaseExplorer 
+            connectionName={activeConnection.name}
+            databaseType={activeConnection.type}
+          />
         ) : (
           <div className={styles.emptyState}>
             <h1>Welcome to SQL Explorer</h1>

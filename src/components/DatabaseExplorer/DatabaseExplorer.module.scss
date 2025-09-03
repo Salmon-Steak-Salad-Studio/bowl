@@ -1,0 +1,108 @@
+.explorerContainer {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #313338;
+}
+
+.connectionHeader {
+  padding: 16px 24px;
+  background: #2b2d31;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.connectionInfo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  h1 {
+    margin: 0;
+    color: #f2f3f5;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+    color: #949ba4;
+    font-size: 13px;
+  }
+}
+
+.statusIndicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #43b581;
+  box-shadow: 0 0 8px rgba(67, 181, 129, 0.5);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.disconnectBtn {
+  padding: 8px 16px;
+  background: transparent;
+  border: 1px solid #ed4245;
+  border-radius: 6px;
+  color: #ed4245;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: rgba(237, 66, 69, 0.1);
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+.splitView {
+  flex: 1;
+  display: flex;
+  height: 0; // Important for correct flex behavior
+  overflow: hidden;
+}
+
+.sidebar {
+  width: 260px;
+  min-width: 200px;
+  max-width: 400px;
+  position: relative;
+
+  // Resize handle (optional - can be implemented later)
+  &::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: rgba(255, 255, 255, 0.06);
+    cursor: ew-resize;
+  }
+}
+
+.content {
+  flex: 1;
+  min-width: 0; // Prevent flex child from overflowing
+  overflow: hidden;
+}

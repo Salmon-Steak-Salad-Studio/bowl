@@ -26,10 +26,12 @@
 }
 
 .container {
-  margin: 0;
-  margin-left: 72px;
-  margin-top: 48px;
-  padding: 2rem;
+  position: fixed;
+  top: 48px;
+  left: 72px;
+  right: 0;
+  bottom: 0;
+
   display: flex;
   flex-direction: column;
   justify-content: center;

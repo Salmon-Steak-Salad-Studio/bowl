@@ -1,0 +1,142 @@
+.tableList {
+  height: 100%;
+  background: #2b2d31;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  padding: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  h3 {
+    margin: 0;
+    color: #dbdee1;
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .tableCount {
+    background: rgba(88, 101, 242, 0.1);
+    color: #5865f2;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+}
+
+.searchBox {
+  padding: 8px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.searchInput {
+  width: 100%;
+  padding: 6px 10px;
+  background: #1e1f22;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 4px;
+  color: #dbdee1;
+  font-size: 13px;
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+
+  &::placeholder {
+    color: #72767d;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: #5865f2;
+    background: #232428;
+  }
+}
+
+.tables {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+  }
+}
+
+.tableItem {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  margin-bottom: 2px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: rgba(79, 84, 92, 0.32);
+  }
+
+  &.selected {
+    background: rgba(88, 101, 242, 0.2);
+
+    .tableIcon {
+      color: #5865f2;
+    }
+
+    .tableName {
+      color: #ffffff;
+    }
+  }
+}
+
+.tableIcon {
+  width: 20px;
+  height: 20px;
+  margin-right: 10px;
+  color: #72767d;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tableInfo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tableName {
+  color: #b5bac1;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rowCount {
+  color: #72767d;
+  font-size: 11px;
+  margin-top: 2px;
+}
