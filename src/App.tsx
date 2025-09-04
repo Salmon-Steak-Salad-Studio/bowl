@@ -7,14 +7,22 @@ import DatabaseExplorer from "./components/DatabaseExplorer/DatabaseExplorer";
 import StatusBar from "./components/StatusBar/StatusBar";
 import { DatabaseConnection, ConnectionFormData } from "./types/database";
 import { useStatus } from "./stores/statusStore";
+import { useThemeStore, applyTheme } from "./stores/themeStore";
 import styles from "./App.module.scss";
 import WindowTitleBar from "./windows/connection/components/titlebar/TitleBar";
+import "./styles/theme.css";
 
 function App() {
   const [connections, setConnections] = useState<DatabaseConnection[]>([]);
   const [activeConnectionId, setActiveConnectionId] = useState<string | null>(null);
   const status = useStatus();
+  const { colors } = useThemeStore();
 
+
+  useEffect(() => {
+    // Apply theme on mount and when it changes
+    applyTheme(colors);
+  }, [colors]);
 
   useEffect(() => {
     // Set platform data attribute for platform-specific styling

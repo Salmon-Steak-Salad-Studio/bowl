@@ -3,30 +3,41 @@
   bottom: 0;
   left: 0;
   right: 0;
-  height: 24px;
-  background: #1e1f22;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  height: 28px;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-primary);
   display: flex;
   align-items: center;
-  padding: 0 12px;
+  justify-content: space-between;
+  padding: 0 var(--spacing-md);
   z-index: 1000;
-  transition: border-color 0.2s ease;
+  transition: border-color var(--transition-fast);
   
   &.success {
-    border-top-color: rgba(67, 181, 129, 0.3);
+    border-top-color: var(--success);
   }
   
   &.warning {
-    border-top-color: rgba(250, 166, 26, 0.3);
+    border-top-color: var(--warning);
   }
   
   &.error {
-    border-top-color: rgba(237, 66, 69, 0.3);
+    border-top-color: var(--error);
+  }
+  
+  &.info {
+    border-top-color: var(--info);
   }
 }
 
 .message {
-  color: #949ba4;
-  font-size: 12px;
-  font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-family: var(--font-primary);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
 }

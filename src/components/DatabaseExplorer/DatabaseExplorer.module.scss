@@ -2,13 +2,14 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: #313338;
+  background: var(--bg-primary);
+  transition: background var(--transition-fast);
 }
 
 .connectionHeader {
-  padding: 16px 24px;
-  background: #2b2d31;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding: var(--spacing-lg) var(--spacing-xl);
+  background: var(--bg-tertiary);
+  border-bottom: 1px solid var(--border-primary);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -17,18 +18,18 @@
 .connectionInfo {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--spacing-md);
 
   h1 {
     margin: 0;
-    color: #f2f3f5;
+    color: var(--text-primary);
     font-size: 18px;
     font-weight: 600;
   }
 
   p {
     margin: 0;
-    color: #949ba4;
+    color: var(--text-tertiary);
     font-size: 13px;
   }
 }
@@ -37,8 +38,8 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #43b581;
-  box-shadow: 0 0 8px rgba(67, 181, 129, 0.5);
+  background: var(--success);
+  box-shadow: 0 0 8px var(--success-bg);
   animation: pulse 2s ease-in-out infinite;
 }
 
@@ -55,18 +56,18 @@
 }
 
 .disconnectBtn {
-  padding: 8px 16px;
+  padding: var(--spacing-sm) var(--spacing-lg);
   background: transparent;
-  border: 1px solid #ed4245;
-  border-radius: 6px;
-  color: #ed4245;
+  border: 1px solid var(--error);
+  border-radius: var(--radius-md);
+  color: var(--error);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all var(--transition-fast);
 
   &:hover {
-    background: rgba(237, 66, 69, 0.1);
+    background: var(--error-bg);
     transform: translateY(-1px);
   }
 
@@ -104,33 +105,33 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 40px;
+  padding: var(--spacing-2xl);
 
   h2 {
-    color: #ed4245;
-    margin-bottom: 16px;
+    color: var(--error);
+    margin-bottom: var(--spacing-lg);
   }
 
   p {
-    color: #949ba4;
-    margin-bottom: 24px;
+    color: var(--text-tertiary);
+    margin-bottom: var(--spacing-xl);
     max-width: 500px;
     text-align: center;
   }
 
   button {
-    padding: 10px 24px;
-    background: #5865f2;
+    padding: var(--spacing-sm) var(--spacing-xl);
+    background: var(--primary);
     color: white;
     border: none;
-    border-radius: 6px;
+    border-radius: var(--radius-md);
     font-size: 14px;
     font-weight: 500;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all var(--transition-fast);
 
     &:hover {
-      background: #4752c4;
+      background: var(--primary-hover);
     }
   }
 }
@@ -139,18 +140,17 @@
 .divider {
   width: 5px;
   height: 100%;
-  // background: #374151;
   cursor: col-resize;
   position: relative;
   flex-shrink: 0;
-  transition: background 0.2s;
+  transition: background var(--transition-fast);
 
   &:hover {
-    background: #4b5563;
+    background: var(--border-focus);
   }
 
   &.dragging {
-    background: #3b82f6;
+    background: var(--primary);
   }
 }
 
@@ -160,6 +160,6 @@
   top: 0;
   bottom: 0;
   width: 1px;
-  background: #1f2937;
+  background: var(--border-primary);
   transform: translateX(-50%);
 }

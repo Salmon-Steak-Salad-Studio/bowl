@@ -1,21 +1,21 @@
 .tableList {
   height: 100%;
-  background: #2b2d31;
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border-primary);
   display: flex;
   flex-direction: column;
 }
 
 .header {
-  padding: 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding: var(--spacing-lg);
+  border-bottom: 1px solid var(--border-primary);
   display: flex;
   align-items: center;
   justify-content: space-between;
 
   h3 {
     margin: 0;
-    color: #dbdee1;
+    color: var(--text-primary);
     font-size: 14px;
     font-weight: 600;
     text-transform: uppercase;
@@ -23,9 +23,9 @@
   }
 
   .tableCount {
-    background: rgba(88, 101, 242, 0.1);
-    color: #5865f2;
-    padding: 2px 8px;
+    background: var(--primary-bg);
+    color: var(--primary);
+    padding: 2px var(--spacing-sm);
     border-radius: 10px;
     font-size: 12px;
     font-weight: 500;
@@ -33,36 +33,36 @@
 }
 
 .searchBox {
-  padding: 8px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-bottom: 1px solid var(--border-primary);
 }
 
 .searchInput {
   width: 100%;
   padding: 6px 10px;
-  background: #1e1f22;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 4px;
-  color: #dbdee1;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
   font-size: 13px;
-  transition: all 0.2s ease;
+  transition: all var(--transition-fast);
   box-sizing: border-box;
 
   &::placeholder {
-    color: #72767d;
+    color: var(--text-muted);
   }
 
   &:focus {
     outline: none;
-    border-color: #5865f2;
-    background: #232428;
+    border-color: var(--primary);
+    background: var(--bg-tertiary);
   }
 }
 
 .tables {
   flex: 1;
   overflow-y: auto;
-  padding: 8px;
+  padding: var(--spacing-sm);
 
   &::-webkit-scrollbar {
     width: 6px;
@@ -73,11 +73,11 @@
   }
 
   &::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--scrollbar-thumb);
     border-radius: 3px;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.15);
+      background: var(--scrollbar-hover);
     }
   }
 }
@@ -85,33 +85,34 @@
 .tableItem {
   display: flex;
   align-items: center;
-  padding: 4px 9px;
+  padding: var(--spacing-xs) var(--spacing-sm);
   margin-bottom: 2px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all var(--transition-fast);
 
   &:hover {
-    background: rgba(79, 84, 92, 0.32);
+    background: var(--bg-hover);
   }
 
   &.selected {
-    background: rgba(88, 101, 242, 0.2);
+    background: var(--primary-bg);
 
     .tableIcon {
-      color: #5865f2;
+      color: var(--primary);
     }
 
     .tableName {
-      color: #ffffff;
+      color: var(--text-primary);
+      font-weight: 600;
     }
   }
 
   .tableIcon {
     width: 20px;
     height: 20px;
-    margin-right: 10px;
-    color: #72767d;
+    margin-right: var(--spacing-sm);
+    color: var(--text-muted);
     flex-shrink: 0;
     display: flex;
     align-items: center;
@@ -127,7 +128,7 @@
   }
 
   .tableName {
-    color: #b5bac1;
+    color: var(--text-secondary);
     font-size: 14px;
     font-weight: 500;
     white-space: nowrap;
@@ -136,7 +137,7 @@
   }
 
   .rowCount {
-    color: #72767d;
+    color: var(--text-muted);
     font-size: 11px;
     margin-top: 2px;
   }

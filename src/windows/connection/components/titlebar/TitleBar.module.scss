@@ -3,9 +3,8 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 48px;
-  // background: red;
-  background: #2b2d31;
+  height: var(--titlebar-height);
+  background: var(--bg-titlebar);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -14,6 +13,8 @@
   app-region: drag;
   user-select: none;
   -webkit-user-select: none;
+  border-bottom: 1px solid var(--border-primary);
+  transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
 .dragRegion {
@@ -21,42 +22,16 @@
   height: 100%;
   display: flex;
   align-items: center;
-  // padding-left: 16px;
   -webkit-app-region: drag;
   app-region: drag;
 }
 
 .appTitle {
-  color: #b5bac1;
+  color: var(--text-secondary);
   font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.3px;
   pointer-events: none;
-}
-
-// Light theme
-@media (prefers-color-scheme: light) {
-  .titlebar {
-    background: #f2f3f5;
-  }
-
-  .appTitle {
-    color: #57585e;
-  }
-
-  .button {
-    color: #57585e;
-
-    &:hover {
-      background: rgba(79, 84, 92, 0.16);
-      color: #313338;
-    }
-
-    &.close:hover {
-      background: #ed4245;
-      color: white;
-    }
-  }
 }
 
 // // macOS specific styles

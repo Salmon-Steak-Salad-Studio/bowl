@@ -1,0 +1,40 @@
+.themeToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-xs) var(--spacing-md);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  min-width: 120px;
+
+  &:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-focus);
+    transform: scale(1.02);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+.icon {
+  font-size: 16px;
+  line-height: 1;
+  transition: transform var(--transition-fast);
+  
+  .themeToggle:hover & {
+    transform: rotate(15deg);
+  }
+}
+
+.label {
+  flex: 1;
+  text-align: left;
+}

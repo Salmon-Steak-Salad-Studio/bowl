@@ -2,42 +2,43 @@
   position: fixed;
   left: 0;
   top: 0;
-  bottom: 0;
+  bottom: 28px; // Account for status bar
   width: 72px;
-  background: #1e1f22;
+  background: var(--bg-sidebar);
   display: flex;
   flex-direction: column;
   z-index: 100;
-  border-right: 1px solid rgba(0, 0, 0, 0.2);
+  border-right: 1px solid var(--border-primary);
+  transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
 .header {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 12px;
-  margin-top: 48px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding: var(--spacing-md);
+  margin-top: var(--titlebar-height);
+  border-bottom: 1px solid var(--border-primary);
 }
 
 .addConnectionBtn {
   width: 48px;
   height: 48px;
-  border: 2px dashed #5865f2;
+  border: 2px dashed var(--primary);
   background: transparent;
-  color: #5865f2;
+  color: var(--primary);
   cursor: pointer;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s ease;
+  transition: all var(--transition-fast);
   font-size: 24px;
   font-weight: 300;
 
   &:hover {
-    background: rgba(88, 101, 242, 0.1);
-    border-color: #4752c4;
+    background: var(--primary-bg);
+    border-color: var(--primary-hover);
     transform: scale(1.05);
   }
 
@@ -57,8 +58,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 12px 0;
-  gap: 8px;
+  padding: var(--spacing-md) 0;
+  gap: var(--spacing-sm);
   overflow-y: auto;
   overflow-x: hidden;
 
@@ -71,11 +72,11 @@
   }
 
   &::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--scrollbar-thumb);
     border-radius: 2px;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.2);
+      background: var(--scrollbar-hover);
     }
   }
 }
@@ -84,21 +85,22 @@
   width: 48px;
   height: 48px;
   border: none;
-  background: #2b2d31;
-  color: #dbdee1;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
   cursor: pointer;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s ease;
+  transition: all var(--transition-fast);
   position: relative;
   font-size: 20px;
 
   &:hover {
-    background: #383a40;
+    background: var(--bg-hover);
     border-radius: 16px;
     transform: translateX(2px);
+    color: var(--text-primary);
 
     .indicator {
       height: 20px;
@@ -106,11 +108,11 @@
   }
 
   &.active {
-    background: #5865f2;
+    background: var(--primary);
     color: white;
 
     &:hover {
-      background: #4752c4;
+      background: var(--primary-hover);
     }
 
     .indicator {
@@ -127,9 +129,9 @@
   transform: translateY(-50%);
   width: 4px;
   height: 0;
-  background: #5865f2;
+  background: var(--primary);
   border-radius: 0 4px 4px 0;
-  transition: height 0.2s ease;
+  transition: height var(--transition-fast);
 }
 
 .connectionIcon {
@@ -138,31 +140,4 @@
   justify-content: center;
   width: 100%;
   height: 100%;
-}
-
-// Light theme
-@media (prefers-color-scheme: light) {
-  .sidebar {
-    background: #f2f3f5;
-    border-right: 1px solid #e3e5e8;
-  }
-
-  .connectionTab {
-    color: #4e5058;
-
-    &:hover {
-      background: rgba(79, 84, 92, 0.08);
-      color: #313338;
-    }
-
-    &.active {
-      background: #5865f2;
-      color: white;
-
-      &:hover {
-        background: #4752c4;
-        color: white;
-      }
-    }
-  }
 }
