@@ -26,6 +26,7 @@ import { useStatus } from '../../stores/statusStore';
 const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection }) => {
   const [tables, setTables] = useState<TableInfo[]>([]);
   const [selectedTable, setSelectedTable] = useState<string | null>(null);
+  const [selectedSchema, setSelectedSchema] = useState<string | undefined>(undefined);
   const [tableData, setTableData] = useState<TableData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -151,6 +152,7 @@ const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection }) => {
   const handleTableSelect = async (tableName: string, schema?: string) => {
     setLoading(true);
     setSelectedTable(tableName);
+    setSelectedSchema(schema);
     const fullTableName = schema ? `${schema}.${tableName}` : tableName;
     status.setInfo(`Loading table ${fullTableName}...`);
     setTableData(null);
@@ -226,10 +228,11 @@ const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection }) => {
         <div className={styles.rightPanel} style={{ width: `calc(100% - ${leftPanelWidth}px - 5px)` }}>
           <TableViewer
             tableName={selectedTable}
+            tableSchema={selectedSchema}
             data={tableData}
             loading={loading}
             connectionId={connection.id}
-            onRefresh={() => selectedTable && handleTableSelect(selectedTable)}
+            onRefresh={() => selectedTable && handleTableSelect(selectedTable, selectedSchema)}
           />
         </div>
       </div>

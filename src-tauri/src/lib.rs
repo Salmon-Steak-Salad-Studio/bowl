@@ -129,12 +129,13 @@ async fn update_table_data(
 async fn get_table_schema(
     connection_id: String,
     table_name: String,
+    table_schema: Option<String>,
     connections: State<'_, DbConnections>,
 ) -> Result<Vec<ColumnSchema>, String> {
     let conns = connections.read().await;
 
     if let Some(pool) = conns.get(&connection_id) {
-        pool.get_table_schema(&table_name).await
+        pool.get_table_schema(&table_name, table_schema.as_deref()).await
     } else {
         Err(format!("Connection not found: {}", connection_id))
     }

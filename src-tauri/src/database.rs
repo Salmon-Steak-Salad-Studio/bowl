@@ -180,7 +180,7 @@ impl DbPool {
                         table_name as name,
                         0 as row_count
                     FROM information_schema.tables
-                    WHERE table_schema NOT IN ('pg_catalog', 'information_schema', 'public')
+                    WHERE table_schema NOT IN ('public')
                     ORDER BY table_schema, table_name
                 "#;
 
@@ -246,7 +246,7 @@ impl DbPool {
                 let mut tables = Vec::new();
                 for row in rows {
                     let table_name: String = row.get("name");
-                    
+
                     // For SQLite, try to get actual row count
                     let count_query = format!("SELECT COUNT(*) as count FROM \"{}\"", table_name);
                     let row_count = match sqlx::query(&count_query).fetch_one(pool).await {
@@ -266,13 +266,21 @@ impl DbPool {
         }
     }
 
-    pub async fn get_table_data(&self, table_name: &str, table_schema: Option<&str>, limit: i64) -> Result<TableData, String> {
+    pub async fn get_table_data(
+        &self,
+        table_name: &str,
+        table_schema: Option<&str>,
+        limit: i64,
+    ) -> Result<TableData, String> {
         // Build fully qualified table name with schema if provided
         let query = match self {
             DbPool::Postgres(_) => {
                 // PostgreSQL uses schema.table notation
                 if let Some(schema) = table_schema {
-                    format!("SELECT * FROM \"{}\".\"{}\" LIMIT {}", schema, table_name, limit)
+                    format!(
+                        "SELECT * FROM \"{}\".\"{}\" LIMIT {}",
+                        schema, table_name, limit
+                    )
                 } else {
                     format!("SELECT * FROM \"{}\" LIMIT {}", table_name, limit)
                 }
@@ -280,7 +288,10 @@ impl DbPool {
             DbPool::MySql(_) => {
                 // MySQL uses database.table notation (schema is database in MySQL)
                 if let Some(schema) = table_schema {
-                    format!("SELECT * FROM `{}`.`{}` LIMIT {}", schema, table_name, limit)
+                    format!(
+                        "SELECT * FROM `{}`.`{}` LIMIT {}",
+                        schema, table_name, limit
+                    )
                 } else {
                     format!("SELECT * FROM `{}` LIMIT {}", table_name, limit)
                 }
@@ -518,54 +529,46 @@ impl DbPool {
                     // Extract actual values from JSON and bind them with proper types
                     let query_builder = match (&update.value, &update.primary_key) {
                         (serde_json::Value::Null, serde_json::Value::Number(pk)) if pk.is_i64() => {
-                            sqlx::query(&query)
-                                .bind(None::<String>)
-                                .bind(pk.as_i64())
+                            sqlx::query(&query).bind(None::<String>).bind(pk.as_i64())
                         }
                         (serde_json::Value::Null, serde_json::Value::String(pk)) => {
-                            sqlx::query(&query)
-                                .bind(None::<String>)
-                                .bind(pk.as_str())
+                            sqlx::query(&query).bind(None::<String>).bind(pk.as_str())
                         }
-                        (serde_json::Value::Bool(v), serde_json::Value::Number(pk)) if pk.is_i64() => {
-                            sqlx::query(&query)
-                                .bind(v)
-                                .bind(pk.as_i64())
+                        (serde_json::Value::Bool(v), serde_json::Value::Number(pk))
+                            if pk.is_i64() =>
+                        {
+                            sqlx::query(&query).bind(v).bind(pk.as_i64())
                         }
                         (serde_json::Value::Bool(v), serde_json::Value::String(pk)) => {
-                            sqlx::query(&query)
-                                .bind(v)
-                                .bind(pk.as_str())
+                            sqlx::query(&query).bind(v).bind(pk.as_str())
                         }
-                        (serde_json::Value::Number(v), serde_json::Value::Number(pk)) if v.is_i64() && pk.is_i64() => {
-                            sqlx::query(&query)
-                                .bind(v.as_i64())
-                                .bind(pk.as_i64())
+                        (serde_json::Value::Number(v), serde_json::Value::Number(pk))
+                            if v.is_i64() && pk.is_i64() =>
+                        {
+                            sqlx::query(&query).bind(v.as_i64()).bind(pk.as_i64())
                         }
-                        (serde_json::Value::Number(v), serde_json::Value::Number(pk)) if v.is_f64() && pk.is_i64() => {
-                            sqlx::query(&query)
-                                .bind(v.as_f64())
-                                .bind(pk.as_i64())
+                        (serde_json::Value::Number(v), serde_json::Value::Number(pk))
+                            if v.is_f64() && pk.is_i64() =>
+                        {
+                            sqlx::query(&query).bind(v.as_f64()).bind(pk.as_i64())
                         }
-                        (serde_json::Value::Number(v), serde_json::Value::String(pk)) if v.is_i64() => {
-                            sqlx::query(&query)
-                                .bind(v.as_i64())
-                                .bind(pk.as_str())
+                        (serde_json::Value::Number(v), serde_json::Value::String(pk))
+                            if v.is_i64() =>
+                        {
+                            sqlx::query(&query).bind(v.as_i64()).bind(pk.as_str())
                         }
-                        (serde_json::Value::Number(v), serde_json::Value::String(pk)) if v.is_f64() => {
-                            sqlx::query(&query)
-                                .bind(v.as_f64())
-                                .bind(pk.as_str())
+                        (serde_json::Value::Number(v), serde_json::Value::String(pk))
+                            if v.is_f64() =>
+                        {
+                            sqlx::query(&query).bind(v.as_f64()).bind(pk.as_str())
                         }
-                        (serde_json::Value::String(v), serde_json::Value::Number(pk)) if pk.is_i64() => {
-                            sqlx::query(&query)
-                                .bind(v.as_str())
-                                .bind(pk.as_i64())
+                        (serde_json::Value::String(v), serde_json::Value::Number(pk))
+                            if pk.is_i64() =>
+                        {
+                            sqlx::query(&query).bind(v.as_str()).bind(pk.as_i64())
                         }
                         (serde_json::Value::String(v), serde_json::Value::String(pk)) => {
-                            sqlx::query(&query)
-                                .bind(v.as_str())
-                                .bind(pk.as_str())
+                            sqlx::query(&query).bind(v.as_str()).bind(pk.as_str())
                         }
                         _ => {
                             // Fallback: convert to string
@@ -616,54 +619,46 @@ impl DbPool {
                     // Extract actual values from JSON and bind them with proper types
                     let query_builder = match (&update.value, &update.primary_key) {
                         (serde_json::Value::Null, serde_json::Value::Number(pk)) if pk.is_i64() => {
-                            sqlx::query(&query)
-                                .bind(None::<String>)
-                                .bind(pk.as_i64())
+                            sqlx::query(&query).bind(None::<String>).bind(pk.as_i64())
                         }
                         (serde_json::Value::Null, serde_json::Value::String(pk)) => {
-                            sqlx::query(&query)
-                                .bind(None::<String>)
-                                .bind(pk.as_str())
+                            sqlx::query(&query).bind(None::<String>).bind(pk.as_str())
                         }
-                        (serde_json::Value::Bool(v), serde_json::Value::Number(pk)) if pk.is_i64() => {
-                            sqlx::query(&query)
-                                .bind(v)
-                                .bind(pk.as_i64())
+                        (serde_json::Value::Bool(v), serde_json::Value::Number(pk))
+                            if pk.is_i64() =>
+                        {
+                            sqlx::query(&query).bind(v).bind(pk.as_i64())
                         }
                         (serde_json::Value::Bool(v), serde_json::Value::String(pk)) => {
-                            sqlx::query(&query)
-                                .bind(v)
-                                .bind(pk.as_str())
+                            sqlx::query(&query).bind(v).bind(pk.as_str())
                         }
-                        (serde_json::Value::Number(v), serde_json::Value::Number(pk)) if v.is_i64() && pk.is_i64() => {
-                            sqlx::query(&query)
-                                .bind(v.as_i64())
-                                .bind(pk.as_i64())
+                        (serde_json::Value::Number(v), serde_json::Value::Number(pk))
+                            if v.is_i64() && pk.is_i64() =>
+                        {
+                            sqlx::query(&query).bind(v.as_i64()).bind(pk.as_i64())
                         }
-                        (serde_json::Value::Number(v), serde_json::Value::Number(pk)) if v.is_f64() && pk.is_i64() => {
-                            sqlx::query(&query)
-                                .bind(v.as_f64())
-                                .bind(pk.as_i64())
+                        (serde_json::Value::Number(v), serde_json::Value::Number(pk))
+                            if v.is_f64() && pk.is_i64() =>
+                        {
+                            sqlx::query(&query).bind(v.as_f64()).bind(pk.as_i64())
                         }
-                        (serde_json::Value::Number(v), serde_json::Value::String(pk)) if v.is_i64() => {
-                            sqlx::query(&query)
-                                .bind(v.as_i64())
-                                .bind(pk.as_str())
+                        (serde_json::Value::Number(v), serde_json::Value::String(pk))
+                            if v.is_i64() =>
+                        {
+                            sqlx::query(&query).bind(v.as_i64()).bind(pk.as_str())
                         }
-                        (serde_json::Value::Number(v), serde_json::Value::String(pk)) if v.is_f64() => {
-                            sqlx::query(&query)
-                                .bind(v.as_f64())
-                                .bind(pk.as_str())
+                        (serde_json::Value::Number(v), serde_json::Value::String(pk))
+                            if v.is_f64() =>
+                        {
+                            sqlx::query(&query).bind(v.as_f64()).bind(pk.as_str())
                         }
-                        (serde_json::Value::String(v), serde_json::Value::Number(pk)) if pk.is_i64() => {
-                            sqlx::query(&query)
-                                .bind(v.as_str())
-                                .bind(pk.as_i64())
+                        (serde_json::Value::String(v), serde_json::Value::Number(pk))
+                            if pk.is_i64() =>
+                        {
+                            sqlx::query(&query).bind(v.as_str()).bind(pk.as_i64())
                         }
                         (serde_json::Value::String(v), serde_json::Value::String(pk)) => {
-                            sqlx::query(&query)
-                                .bind(v.as_str())
-                                .bind(pk.as_str())
+                            sqlx::query(&query).bind(v.as_str()).bind(pk.as_str())
                         }
                         _ => {
                             // Fallback: convert to string
@@ -716,54 +711,46 @@ impl DbPool {
                     // Extract actual values from JSON and bind them with proper types
                     let query_builder = match (&update.value, &update.primary_key) {
                         (serde_json::Value::Null, serde_json::Value::Number(pk)) if pk.is_i64() => {
-                            sqlx::query(&query)
-                                .bind(None::<String>)
-                                .bind(pk.as_i64())
+                            sqlx::query(&query).bind(None::<String>).bind(pk.as_i64())
                         }
                         (serde_json::Value::Null, serde_json::Value::String(pk)) => {
-                            sqlx::query(&query)
-                                .bind(None::<String>)
-                                .bind(pk.as_str())
+                            sqlx::query(&query).bind(None::<String>).bind(pk.as_str())
                         }
-                        (serde_json::Value::Bool(v), serde_json::Value::Number(pk)) if pk.is_i64() => {
-                            sqlx::query(&query)
-                                .bind(v)
-                                .bind(pk.as_i64())
+                        (serde_json::Value::Bool(v), serde_json::Value::Number(pk))
+                            if pk.is_i64() =>
+                        {
+                            sqlx::query(&query).bind(v).bind(pk.as_i64())
                         }
                         (serde_json::Value::Bool(v), serde_json::Value::String(pk)) => {
-                            sqlx::query(&query)
-                                .bind(v)
-                                .bind(pk.as_str())
+                            sqlx::query(&query).bind(v).bind(pk.as_str())
                         }
-                        (serde_json::Value::Number(v), serde_json::Value::Number(pk)) if v.is_i64() && pk.is_i64() => {
-                            sqlx::query(&query)
-                                .bind(v.as_i64())
-                                .bind(pk.as_i64())
+                        (serde_json::Value::Number(v), serde_json::Value::Number(pk))
+                            if v.is_i64() && pk.is_i64() =>
+                        {
+                            sqlx::query(&query).bind(v.as_i64()).bind(pk.as_i64())
                         }
-                        (serde_json::Value::Number(v), serde_json::Value::Number(pk)) if v.is_f64() && pk.is_i64() => {
-                            sqlx::query(&query)
-                                .bind(v.as_f64())
-                                .bind(pk.as_i64())
+                        (serde_json::Value::Number(v), serde_json::Value::Number(pk))
+                            if v.is_f64() && pk.is_i64() =>
+                        {
+                            sqlx::query(&query).bind(v.as_f64()).bind(pk.as_i64())
                         }
-                        (serde_json::Value::Number(v), serde_json::Value::String(pk)) if v.is_i64() => {
-                            sqlx::query(&query)
-                                .bind(v.as_i64())
-                                .bind(pk.as_str())
+                        (serde_json::Value::Number(v), serde_json::Value::String(pk))
+                            if v.is_i64() =>
+                        {
+                            sqlx::query(&query).bind(v.as_i64()).bind(pk.as_str())
                         }
-                        (serde_json::Value::Number(v), serde_json::Value::String(pk)) if v.is_f64() => {
-                            sqlx::query(&query)
-                                .bind(v.as_f64())
-                                .bind(pk.as_str())
+                        (serde_json::Value::Number(v), serde_json::Value::String(pk))
+                            if v.is_f64() =>
+                        {
+                            sqlx::query(&query).bind(v.as_f64()).bind(pk.as_str())
                         }
-                        (serde_json::Value::String(v), serde_json::Value::Number(pk)) if pk.is_i64() => {
-                            sqlx::query(&query)
-                                .bind(v.as_str())
-                                .bind(pk.as_i64())
+                        (serde_json::Value::String(v), serde_json::Value::Number(pk))
+                            if pk.is_i64() =>
+                        {
+                            sqlx::query(&query).bind(v.as_str()).bind(pk.as_i64())
                         }
                         (serde_json::Value::String(v), serde_json::Value::String(pk)) => {
-                            sqlx::query(&query)
-                                .bind(v.as_str())
-                                .bind(pk.as_str())
+                            sqlx::query(&query).bind(v.as_str()).bind(pk.as_str())
                         }
                         _ => {
                             // Fallback: convert to string
@@ -785,7 +772,7 @@ impl DbPool {
         }
     }
 
-    pub async fn get_table_schema(&self, table_name: &str) -> Result<Vec<ColumnSchema>, String> {
+    pub async fn get_table_schema(&self, table_name: &str, table_schema: Option<&str>) -> Result<Vec<ColumnSchema>, String> {
         match self {
             DbPool::Postgres(pool) => {
                 let query = r#"
@@ -812,8 +799,15 @@ impl DbPool {
                     ORDER BY a.attnum
                 "#;
 
+                // Use schema-qualified name if schema is provided
+                let qualified_name = if let Some(schema) = table_schema {
+                    format!("{}.{}", schema, table_name)
+                } else {
+                    table_name.to_string()
+                };
+
                 let rows = sqlx::query(query)
-                    .bind(table_name)
+                    .bind(&qualified_name)
                     .fetch_all(pool)
                     .await
                     .map_err(|e| e.to_string())?;
@@ -833,25 +827,51 @@ impl DbPool {
                 Ok(schema)
             }
             DbPool::MySql(pool) => {
-                let query = r#"
-                    SELECT 
-                        COLUMN_NAME as column_name,
-                        COLUMN_TYPE as data_type,
-                        IS_NULLABLE = 'YES' as is_nullable,
-                        COLUMN_KEY = 'PRI' as is_primary,
-                        COLUMN_DEFAULT as default_value,
-                        CHARACTER_MAXIMUM_LENGTH as max_length
-                    FROM INFORMATION_SCHEMA.COLUMNS
-                    WHERE TABLE_SCHEMA = DATABASE()
-                    AND TABLE_NAME = ?
-                    ORDER BY ORDINAL_POSITION
-                "#;
+                // MySQL doesn't use schemas the same way, but we'll handle it for consistency
+                let query = if table_schema.is_some() {
+                    r#"
+                        SELECT 
+                            COLUMN_NAME as column_name,
+                            COLUMN_TYPE as data_type,
+                            IS_NULLABLE = 'YES' as is_nullable,
+                            COLUMN_KEY = 'PRI' as is_primary,
+                            COLUMN_DEFAULT as default_value,
+                            CHARACTER_MAXIMUM_LENGTH as max_length
+                        FROM INFORMATION_SCHEMA.COLUMNS
+                        WHERE TABLE_SCHEMA = ?
+                        AND TABLE_NAME = ?
+                        ORDER BY ORDINAL_POSITION
+                    "#
+                } else {
+                    r#"
+                        SELECT 
+                            COLUMN_NAME as column_name,
+                            COLUMN_TYPE as data_type,
+                            IS_NULLABLE = 'YES' as is_nullable,
+                            COLUMN_KEY = 'PRI' as is_primary,
+                            COLUMN_DEFAULT as default_value,
+                            CHARACTER_MAXIMUM_LENGTH as max_length
+                        FROM INFORMATION_SCHEMA.COLUMNS
+                        WHERE TABLE_SCHEMA = DATABASE()
+                        AND TABLE_NAME = ?
+                        ORDER BY ORDINAL_POSITION
+                    "#
+                };
 
-                let rows = sqlx::query(query)
-                    .bind(table_name)
-                    .fetch_all(pool)
-                    .await
-                    .map_err(|e| e.to_string())?;
+                let rows = if let Some(schema) = table_schema {
+                    sqlx::query(query)
+                        .bind(schema)
+                        .bind(table_name)
+                        .fetch_all(pool)
+                        .await
+                        .map_err(|e| e.to_string())?
+                } else {
+                    sqlx::query(query)
+                        .bind(table_name)
+                        .fetch_all(pool)
+                        .await
+                        .map_err(|e| e.to_string())?
+                };
 
                 let schema: Vec<ColumnSchema> = rows
                     .iter()
@@ -879,7 +899,7 @@ impl DbPool {
                     .map(|row| {
                         let pk: i32 = row.get("pk");
                         let notnull: i32 = row.get("notnull");
-                        
+
                         ColumnSchema {
                             name: row.get("name"),
                             data_type: row.get("type"),
@@ -907,12 +927,10 @@ impl DbPool {
 
         let columns: Vec<String> = inserts.iter().map(|i| i.column.clone()).collect();
         let placeholders = match self {
-            DbPool::Postgres(_) => {
-                (1..=inserts.len())
-                    .map(|i| format!("${}", i))
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            }
+            DbPool::Postgres(_) => (1..=inserts.len())
+                .map(|i| format!("${}", i))
+                .collect::<Vec<_>>()
+                .join(", "),
             _ => vec!["?"; inserts.len()].join(", "),
         };
 
@@ -926,7 +944,7 @@ impl DbPool {
         match self {
             DbPool::Postgres(pool) => {
                 let mut query_builder = sqlx::query(&query);
-                
+
                 for insert in &inserts {
                     query_builder = match &insert.value {
                         serde_json::Value::Null => query_builder.bind(None::<String>),
@@ -951,7 +969,7 @@ impl DbPool {
             }
             DbPool::MySql(pool) => {
                 let mut query_builder = sqlx::query(&query);
-                
+
                 for insert in &inserts {
                     query_builder = match &insert.value {
                         serde_json::Value::Null => query_builder.bind(None::<String>),
@@ -976,7 +994,7 @@ impl DbPool {
             }
             DbPool::Sqlite(pool) => {
                 let mut query_builder = sqlx::query(&query);
-                
+
                 for insert in &inserts {
                     query_builder = match &insert.value {
                         serde_json::Value::Null => query_builder.bind(None::<String>),

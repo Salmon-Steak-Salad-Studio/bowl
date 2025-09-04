@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import styles from './DataView.module.scss';
+import styles from './ContentView.module.scss';
 import { invoke } from '@tauri-apps/api/core';
 import { useStatus } from '../../../../stores/statusStore';
 
@@ -8,7 +8,7 @@ interface TableData {
   rows: any[][];
 }
 
-interface DataViewProps {
+interface ContentViewProps {
   tableName: string;
   data: TableData | null;
   loading?: boolean;
@@ -28,7 +28,7 @@ interface NewRow {
   values: any[];
 }
 
-const DataView: React.FC<DataViewProps> = ({ tableName, data, loading, connectionId, onRefresh }) => {
+const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, connectionId, onRefresh }) => {
   const [editedCells, setEditedCells] = useState<Map<string, EditedCell>>(new Map());
   const [newRows, setNewRows] = useState<NewRow[]>([]);
   const [editingCell, setEditingCell] = useState<{ row: number; col: number; isNew?: boolean } | null>(null);
@@ -37,7 +37,7 @@ const DataView: React.FC<DataViewProps> = ({ tableName, data, loading, connectio
   const [previewQueries, setPreviewQueries] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const status = useStatus();
-  
+
   const DISPLAY_ROWS = 50;
 
   useEffect(() => {
@@ -62,9 +62,9 @@ const DataView: React.FC<DataViewProps> = ({ tableName, data, loading, connectio
     } else {
       const primaryKeyIndex = 0; // Assuming first column is primary key
       const isEditable = columnIndex !== primaryKeyIndex; // Don't edit primary keys
-      
+
       if (!isEditable) return;
-      
+
       setEditingCell({ row: rowIndex, col: columnIndex, isNew: false });
       setEditValue(currentValue?.toString() || '');
     }
@@ -73,11 +73,11 @@ const DataView: React.FC<DataViewProps> = ({ tableName, data, loading, connectio
   const handleCellEdit = (rowIndex: number, columnIndex: number, newValue: string, isNewRow: boolean = false) => {
     // Get the initial value that was there when editing started
     const initialValue = editingCell ? editValue : '';
-    
+
     if (isNewRow) {
       // Handle editing for new rows
       const actualRowIndex = rowIndex - (data?.rows.length || 0);
-      
+
       // Parse value based on expected type (infer from existing data if available)
       let parsedValue: any = newValue;
       if (data && data.rows.length > 0 && data.rows[0][columnIndex] !== undefined) {
@@ -88,11 +88,11 @@ const DataView: React.FC<DataViewProps> = ({ tableName, data, loading, connectio
           parsedValue = newValue.toLowerCase() === 'true';
         }
       }
-      
+
       // Only update if value actually changed and is not empty
       if (newValue !== '' && newValue !== initialValue) {
         const newRowsCopy = [...newRows];
-        
+
         // Find or create the new row
         let newRow = newRowsCopy[actualRowIndex];
         if (!newRow) {
@@ -102,7 +102,7 @@ const DataView: React.FC<DataViewProps> = ({ tableName, data, loading, connectio
           };
           newRowsCopy[actualRowIndex] = newRow;
         }
-        
+
         newRow.values[columnIndex] = parsedValue === '' ? null : parsedValue;
         setNewRows(newRowsCopy);
       } else if (newValue === '') {
@@ -110,15 +110,15 @@ const DataView: React.FC<DataViewProps> = ({ tableName, data, loading, connectio
         const actualRowIndex = rowIndex - (data?.rows.length || 0);
         const newRowsCopy = [...newRows];
         const newRow = newRowsCopy[actualRowIndex];
-        
+
         if (newRow) {
           newRow.values[columnIndex] = null;
-          
+
           // If all values are null, remove the row from newRows
           if (newRow.values.every(v => v === null || v === '')) {
             newRowsCopy.splice(actualRowIndex, 1);
           }
-          
+
           setNewRows(newRowsCopy);
         }
       }
@@ -126,7 +126,7 @@ const DataView: React.FC<DataViewProps> = ({ tableName, data, loading, connectio
       // Handle editing for existing rows
       const originalValue = data?.rows[rowIndex][columnIndex];
       const cellKey = `${rowIndex}-${columnIndex}`;
-      
+
       // Parse value based on original type
       let parsedValue: any = newValue;
       if (typeof originalValue === 'number') {
@@ -134,7 +134,7 @@ const DataView: React.FC<DataViewProps> = ({ tableName, data, loading, connectio
       } else if (typeof originalValue === 'boolean') {
         parsedValue = newValue.toLowerCase() === 'true';
       }
-      
+
       // Only add to edited cells if value actually changed
       if (parsedValue !== originalValue && newValue !== originalValue?.toString()) {
         const newEditedCells = new Map(editedCells);
@@ -152,7 +152,7 @@ const DataView: React.FC<DataViewProps> = ({ tableName, data, loading, connectio
         setEditedCells(newEditedCells);
       }
     }
-    
+
     setEditingCell(null);
   };
 
@@ -169,12 +169,12 @@ const DataView: React.FC<DataViewProps> = ({ tableName, data, loading, connectio
   const generatePreviewQueries = (): string[] => {
     const queries: string[] = [];
     const pkColumn = data?.columns[0] || 'id'; // Assuming first column is primary key
-    
+
     // Generate UPDATE queries for edited cells
     editedCells.forEach((cell) => {
       const columnName = data!.columns[cell.columnIndex];
       const primaryKeyValue = data!.rows[cell.rowIndex][0];
-      
+
       // Format the actual values that will be bound
       let valueDisplay: string;
       if (cell.value === null) {
@@ -186,29 +186,29 @@ const DataView: React.FC<DataViewProps> = ({ tableName, data, loading, connectio
       } else {
         valueDisplay = cell.value.toString();
       }
-      
+
       let pkDisplay: string;
       if (typeof primaryKeyValue === 'string') {
         pkDisplay = `'${primaryKeyValue.replace(/'/g, "''")}'`;
       } else {
         pkDisplay = primaryKeyValue.toString();
       }
-      
+
       const fullQuery = `UPDATE ${tableName} SET ${columnName} = ${valueDisplay} WHERE ${pkColumn} = ${pkDisplay};`;
       queries.push(fullQuery);
     });
-    
+
     // Generate INSERT queries for new rows
     newRows.forEach((newRow) => {
       if (newRow.values.some(v => v !== null && v !== '')) {
         const columns = data?.columns || [];
         const nonNullColumns: string[] = [];
         const nonNullValues: string[] = [];
-        
+
         newRow.values.forEach((value, index) => {
           if (value !== null && value !== '') {
             nonNullColumns.push(columns[index]);
-            
+
             let valueDisplay: string;
             if (value === null) {
               valueDisplay = 'NULL';
@@ -222,21 +222,21 @@ const DataView: React.FC<DataViewProps> = ({ tableName, data, loading, connectio
             nonNullValues.push(valueDisplay);
           }
         });
-        
+
         if (nonNullColumns.length > 0) {
           const insertQuery = `INSERT INTO ${tableName} (${nonNullColumns.join(', ')}) VALUES (${nonNullValues.join(', ')});`;
           queries.push(insertQuery);
         }
       }
     });
-    
+
     return queries;
   };
 
   const handlePreview = () => {
     const hasChanges = editedCells.size > 0 || newRows.some(row => row.values.some(v => v !== null && v !== ''));
     if (!hasChanges) return;
-    
+
     const queries = generatePreviewQueries();
     setPreviewQueries(queries);
     setShowPreview(true);
@@ -245,10 +245,10 @@ const DataView: React.FC<DataViewProps> = ({ tableName, data, loading, connectio
   const handleApplyChanges = async () => {
     const hasChanges = editedCells.size > 0 || newRows.some(row => row.values.some(v => v !== null && v !== ''));
     if (!connectionId || !tableName || !hasChanges) return;
-    
+
     try {
       status.setInfo('Applying changes...');
-      
+
       // Handle UPDATE operations for edited cells
       if (editedCells.size > 0) {
         const updates: Array<{
@@ -257,7 +257,7 @@ const DataView: React.FC<DataViewProps> = ({ tableName, data, loading, connectio
           value: any;
           primary_key: any;
         }> = [];
-        
+
         editedCells.forEach((cell) => {
           updates.push({
             row: cell.rowIndex,
@@ -266,7 +266,7 @@ const DataView: React.FC<DataViewProps> = ({ tableName, data, loading, connectio
             primary_key: data!.rows[cell.rowIndex][0] // Assuming first column is primary key
           });
         });
-        
+
         // Call Rust command to update the database
         await invoke('update_table_data', {
           connectionId,
@@ -274,7 +274,7 @@ const DataView: React.FC<DataViewProps> = ({ tableName, data, loading, connectio
           updates
         });
       }
-      
+
       // Handle INSERT operations for new rows
       const validNewRows = newRows.filter(row => row.values.some(v => v !== null && v !== ''));
       if (validNewRows.length > 0) {
@@ -283,7 +283,7 @@ const DataView: React.FC<DataViewProps> = ({ tableName, data, loading, connectio
             column: string;
             value: any;
           }> = [];
-          
+
           newRow.values.forEach((value, index) => {
             if (value !== null && value !== '') {
               inserts.push({
@@ -292,7 +292,7 @@ const DataView: React.FC<DataViewProps> = ({ tableName, data, loading, connectio
               });
             }
           });
-          
+
           if (inserts.length > 0) {
             // Call Rust command to insert into database
             await invoke('insert_table_data', {
@@ -303,10 +303,10 @@ const DataView: React.FC<DataViewProps> = ({ tableName, data, loading, connectio
           }
         }
       }
-      
+
       const totalChanges = editedCells.size + validNewRows.length;
       status.setSuccess(`Applied ${totalChanges} changes`);
-      
+
       // Clear edited cells and new rows, then refresh data
       setEditedCells(new Map());
       setNewRows([]);
@@ -436,42 +436,42 @@ const DataView: React.FC<DataViewProps> = ({ tableName, data, loading, connectio
               const existingRows = data.rows || [];
               const totalRows = Math.max(DISPLAY_ROWS, existingRows.length + newRows.length);
               const allRows = [];
-              
+
               // Add existing rows
               for (let i = 0; i < existingRows.length && i < totalRows; i++) {
                 allRows.push({ type: 'existing', data: existingRows[i], index: i });
               }
-              
+
               // Add new rows
               for (let i = 0; i < newRows.length && allRows.length < totalRows; i++) {
                 allRows.push({ type: 'new', data: newRows[i], index: existingRows.length + i });
               }
-              
+
               // Add empty rows to reach DISPLAY_ROWS
               while (allRows.length < totalRows) {
                 allRows.push({ type: 'empty', data: null, index: allRows.length });
               }
-              
+
               return allRows.map((rowInfo, displayIndex) => {
                 const isNewRow = rowInfo.type === 'new';
                 const isEmpty = rowInfo.type === 'empty';
-                const rowData = isEmpty ? 
-                  new Array(data?.columns.length || 0).fill(null) : 
+                const rowData = isEmpty ?
+                  new Array(data?.columns.length || 0).fill(null) :
                   (isNewRow ? (rowInfo.data as NewRow).values : rowInfo.data as any[]);
-                
+
                 return (
-                  <tr 
-                    key={displayIndex} 
+                  <tr
+                    key={displayIndex}
                     className={isNewRow ? styles.newRow : isEmpty ? styles.emptyRow : ''}
                   >
                     {(data?.columns || []).map((_, cellIndex) => {
-                      const cellValue = isEmpty ? null : 
+                      const cellValue = isEmpty ? null :
                         (isNewRow ? rowData[cellIndex] : getCellValue(rowInfo.index, cellIndex));
                       const isNumber = typeof cellValue === 'number';
                       const isBoolean = typeof cellValue === 'boolean';
-                      const isEditing = editingCell?.row === rowInfo.index && 
-                                      editingCell?.col === cellIndex && 
-                                      editingCell?.isNew === (isNewRow || isEmpty);
+                      const isEditing = editingCell?.row === rowInfo.index &&
+                        editingCell?.col === cellIndex &&
+                        editingCell?.isNew === (isNewRow || isEmpty);
                       const isEdited = !isNewRow && !isEmpty && isCellEdited(rowInfo.index, cellIndex);
                       const isPrimaryKey = cellIndex === 0 && !isNewRow && !isEmpty;
 
@@ -533,4 +533,4 @@ const DataView: React.FC<DataViewProps> = ({ tableName, data, loading, connectio
   );
 };
 
-export default DataView;
+export default ContentView;

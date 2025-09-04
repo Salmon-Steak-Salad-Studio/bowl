@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { ColumnSchema } from '../../../../types/database';
-import styles from './SchemaView.module.scss';
+import styles from './StructureView.module.scss';
 
-interface SchemaViewProps {
+interface StructureViewProps {
   tableName: string;
+  tableSchema?: string;
   connectionId: string;
 }
 
-const SchemaView: React.FC<SchemaViewProps> = ({ tableName, connectionId }) => {
+const StructureView: React.FC<StructureViewProps> = ({ tableName, tableSchema, connectionId }) => {
   const [schema, setSchema] = useState<ColumnSchema[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -21,6 +22,7 @@ const SchemaView: React.FC<SchemaViewProps> = ({ tableName, connectionId }) => {
         const result = await invoke<ColumnSchema[]>('get_table_schema', {
           connectionId,
           tableName,
+          tableSchema,
         });
         setSchema(result);
       } catch (err) {
@@ -31,7 +33,7 @@ const SchemaView: React.FC<SchemaViewProps> = ({ tableName, connectionId }) => {
     };
 
     fetchSchema();
-  }, [tableName, connectionId]);
+  }, [tableName, tableSchema, connectionId]);
 
   const getTypeIcon = (dataType: string, isPrimary: boolean) => {
     if (isPrimary) {
@@ -214,4 +216,4 @@ const SchemaView: React.FC<SchemaViewProps> = ({ tableName, connectionId }) => {
   );
 };
 
-export default SchemaView;
+export default StructureView;

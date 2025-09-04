@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import styles from './TableViewer.module.scss';
 import { Tabs, Tab } from '../../common/Tabs';
-import DataView from './DataView';
-import SchemaView from './SchemaView';
+import StructureView from './StructureView';
+import ContentView from './ContentView';
 
 interface TableData {
   columns: string[];
@@ -11,18 +11,19 @@ interface TableData {
 
 interface TableViewerProps {
   tableName: string | null;
+  tableSchema?: string;
   data: TableData | null;
   loading?: boolean;
   connectionId?: string;
   onRefresh?: () => void;
 }
 
-const TableViewer: React.FC<TableViewerProps> = ({ tableName, data, loading, connectionId, onRefresh }) => {
-  const [activeTab, setActiveTab] = useState<string>('data');
+const TableViewer: React.FC<TableViewerProps> = ({ tableName, tableSchema, data, loading, connectionId, onRefresh }) => {
+  const [activeTab, setActiveTab] = useState<string>('content');
 
   const tabs: Tab[] = [
     {
-      id: 'data',
+      id: 'content',
       label: 'Content',
       icon: (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -34,7 +35,7 @@ const TableViewer: React.FC<TableViewerProps> = ({ tableName, data, loading, con
       ),
     },
     {
-      id: 'schema',
+      id: 'structure',
       label: 'Structure',
       icon: (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -71,8 +72,8 @@ const TableViewer: React.FC<TableViewerProps> = ({ tableName, data, loading, con
       />
 
       <div className={styles.tabContent}>
-        {activeTab === 'data' && (
-          <DataView
+        {activeTab === 'content' && (
+          <ContentView
             tableName={tableName}
             data={data}
             loading={loading}
@@ -80,9 +81,10 @@ const TableViewer: React.FC<TableViewerProps> = ({ tableName, data, loading, con
             onRefresh={onRefresh}
           />
         )}
-        {activeTab === 'schema' && connectionId && (
-          <SchemaView
+        {activeTab === 'structure' && connectionId && (
+          <StructureView
             tableName={tableName}
+            tableSchema={tableSchema}
             connectionId={connectionId}
           />
         )}
