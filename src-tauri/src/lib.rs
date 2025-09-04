@@ -5,7 +5,7 @@ use tauri::{command, Emitter, Manager, State, TitleBarStyle, WebviewUrl, Webview
 use tokio::sync::RwLock;
 
 mod database;
-use database::{DbPool, TableData, TableInfo, TableUpdate};
+use database::{DbPool, TableData, TableInfo, TableUpdate, TableInsert};
 
 #[command]
 async fn open_connection_window(app: tauri::AppHandle) -> Result<(), String> {
@@ -109,6 +109,22 @@ async fn update_table_data(
     }
 }
 
+#[command]
+async fn insert_table_data(
+    connection_id: String,
+    table_name: String,
+    inserts: Vec<TableInsert>,
+    connections: State<'_, DbConnections>,
+) -> Result<String, String> {
+    let conns = connections.read().await;
+
+    if let Some(pool) = conns.get(&connection_id) {
+        pool.insert_table_data(&table_name, inserts).await
+    } else {
+        Err(format!("Connection not found: {}", connection_id))
+    }
+}
+
 // GOAT
 // https://github.com/tauri-apps/tauri/issues/4316
 pub fn run() {
@@ -122,7 +138,8 @@ pub fn run() {
             disconnect_database,
             get_tables,
             get_table_data,
-            update_table_data
+            update_table_data,
+            insert_table_data
         ])
         .setup(|app| {
             let win_builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())

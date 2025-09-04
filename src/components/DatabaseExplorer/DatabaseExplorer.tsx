@@ -173,10 +173,10 @@ const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection }) => {
     }
   };
 
-  const handleDisconnect = async () => {
-    await disconnectDatabase();
-    // You might want to emit an event or callback to parent component
-  };
+  // const handleDisconnect = async () => {
+  //   await disconnectDatabase();
+  //   // You might want to emit an event or callback to parent component
+  // };
 
   if (error && !isConnected) {
     return (
@@ -212,7 +212,7 @@ const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection }) => {
             onTableSelect={handleTableSelect}
           />
         </div>
-        
+
         <div
           className={`${styles.divider} ${isDragging ? styles.dragging : ''}`}
           onMouseDown={handleMouseDown}

@@ -112,6 +112,23 @@
     &:hover {
       background: rgba(79, 84, 92, 0.16);
     }
+
+    &.newRow {
+      background: rgba(67, 181, 129, 0.1);
+      
+      &:hover {
+        background: rgba(67, 181, 129, 0.15);
+      }
+    }
+
+    &.emptyRow {
+      opacity: 0.3;
+      
+      &:hover {
+        opacity: 0.5;
+        background: rgba(79, 84, 92, 0.16);
+      }
+    }
   }
 
   td {
@@ -128,10 +145,36 @@
     }
 
     &.editableCell {
-      cursor: pointer;
+      cursor: text;
+      user-select: none;
+      position: relative;
 
       &:hover {
         background: rgba(88, 101, 242, 0.08);
+        
+        &::after {
+          content: 'Double-click to edit';
+          position: absolute;
+          top: -25px;
+          left: 50%;
+          transform: translateX(-50%);
+          background: rgba(0, 0, 0, 0.8);
+          color: #b5bac1;
+          padding: 4px 8px;
+          border-radius: 4px;
+          font-size: 11px;
+          white-space: nowrap;
+          pointer-events: none;
+          z-index: 1000;
+          opacity: 0;
+          animation: fadeIn 0.2s ease-in-out 0.5s forwards;
+        }
+      }
+    }
+
+    @keyframes fadeIn {
+      to {
+        opacity: 1;
       }
     }
 

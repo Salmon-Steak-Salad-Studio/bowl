@@ -4,13 +4,13 @@ export function parseDatabaseUrl(url: string): Partial<ConnectionFormData> | nul
   try {
     // Remove trailing slashes and spaces
     url = url.trim().replace(/\/+$/, '');
-    
+
     // PostgreSQL: postgresql://username:password@host:port/database
     // MySQL: mysql://username:password@host:port/database
     // MongoDB: mongodb://username:password@host:port/database
     // Redis: redis://username:password@host:port/database
     // SQLite: sqlite:///path/to/database.db or sqlite:///:memory:
-    
+
     const patterns = {
       postgresql: /^postgres(?:ql)?:\/\/(?:([^:]+):([^@]+)@)?([^:\/]+)(?::(\d+))?(?:\/(.+))?$/i,
       mysql: /^mysql:\/\/(?:([^:]+):([^@]+)@)?([^:\/]+)(?::(\d+))?(?:\/(.+))?$/i,
@@ -23,7 +23,7 @@ export function parseDatabaseUrl(url: string): Partial<ConnectionFormData> | nul
       const match = url.match(pattern);
       if (match) {
         const type = dbType as DatabaseType;
-        
+
         if (type === 'sqlite') {
           return {
             type,
@@ -33,7 +33,7 @@ export function parseDatabaseUrl(url: string): Partial<ConnectionFormData> | nul
         }
 
         const [, username, password, host, port, database] = match;
-        
+
         return {
           type,
           username: username || '',
@@ -56,7 +56,7 @@ export function parseDatabaseUrl(url: string): Partial<ConnectionFormData> | nul
         const [username, password] = userInfo.split(':');
         const [hostPort, database] = hostInfo.split('/');
         const [host, port] = hostPort.split(':');
-        
+
         return {
           type: 'postgresql', // Default to PostgreSQL
           username: username || '',
@@ -76,7 +76,7 @@ export function parseDatabaseUrl(url: string): Partial<ConnectionFormData> | nul
   }
 }
 
-export function buildDatabaseUrl(formData: Partial<ConnectionFormData> | { 
+export function buildDatabaseUrl(formData: Partial<ConnectionFormData> | {
   type: DatabaseType;
   username?: string;
   password?: string;
@@ -87,13 +87,13 @@ export function buildDatabaseUrl(formData: Partial<ConnectionFormData> | {
 }): string {
   const { type, username, password, host, database, ssl } = formData;
   const port = formData.port?.toString();
-  
+
   if (type === 'sqlite') {
     return database ? `sqlite://${database}` : 'sqlite://:memory:';
   }
-  
+
   let url = `${type}://`;
-  
+
   if (username) {
     url += username;
     if (password) {
@@ -101,20 +101,20 @@ export function buildDatabaseUrl(formData: Partial<ConnectionFormData> | {
     }
     url += '@';
   }
-  
+
   url += host || 'localhost';
-  
-  if (port && port !== DEFAULT_PORTS[type].toString()) {
+
+  if (port && port !== DEFAULT_PORTS[type as DatabaseType].toString()) {
     url += `:${port}`;
   }
-  
+
   if (database) {
     url += `/${database}`;
   }
-  
+
   if (ssl) {
     url += '?ssl=true';
   }
-  
+
   return url;
 }

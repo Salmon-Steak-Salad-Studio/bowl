@@ -29,6 +29,12 @@ pub struct TableUpdate {
     pub primary_key: serde_json::Value,
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+pub struct TableInsert {
+    pub column: String,
+    pub value: serde_json::Value,
+}
+
 impl DbPool {
     pub async fn connect(database_url: &str) -> Result<Self, String> {
         if database_url.starts_with("postgresql://") || database_url.starts_with("postgres://") {
@@ -646,6 +652,112 @@ impl DbPool {
 
                 tx.commit().await.map_err(|e| e.to_string())?;
                 Ok(format!("Updated {} rows", updates_len))
+            }
+        }
+    }
+
+    pub async fn insert_table_data(
+        &self,
+        table_name: &str,
+        inserts: Vec<TableInsert>,
+    ) -> Result<String, String> {
+        if inserts.is_empty() {
+            return Ok("No data to insert".to_string());
+        }
+
+        let columns: Vec<String> = inserts.iter().map(|i| i.column.clone()).collect();
+        let placeholders = match self {
+            DbPool::Postgres(_) => {
+                (1..=inserts.len())
+                    .map(|i| format!("${}", i))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            }
+            _ => vec!["?"; inserts.len()].join(", "),
+        };
+
+        let query = format!(
+            "INSERT INTO {} ({}) VALUES ({})",
+            table_name,
+            columns.join(", "),
+            placeholders
+        );
+
+        match self {
+            DbPool::Postgres(pool) => {
+                let mut query_builder = sqlx::query(&query);
+                
+                for insert in &inserts {
+                    query_builder = match &insert.value {
+                        serde_json::Value::Null => query_builder.bind(None::<String>),
+                        serde_json::Value::Bool(v) => query_builder.bind(v),
+                        serde_json::Value::Number(v) if v.is_i64() => {
+                            query_builder.bind(v.as_i64())
+                        }
+                        serde_json::Value::Number(v) if v.is_f64() => {
+                            query_builder.bind(v.as_f64())
+                        }
+                        serde_json::Value::String(v) => query_builder.bind(v.as_str()),
+                        _ => query_builder.bind(insert.value.to_string()),
+                    };
+                }
+
+                query_builder
+                    .execute(pool)
+                    .await
+                    .map_err(|e| e.to_string())?;
+
+                Ok("Inserted 1 row".to_string())
+            }
+            DbPool::MySql(pool) => {
+                let mut query_builder = sqlx::query(&query);
+                
+                for insert in &inserts {
+                    query_builder = match &insert.value {
+                        serde_json::Value::Null => query_builder.bind(None::<String>),
+                        serde_json::Value::Bool(v) => query_builder.bind(v),
+                        serde_json::Value::Number(v) if v.is_i64() => {
+                            query_builder.bind(v.as_i64())
+                        }
+                        serde_json::Value::Number(v) if v.is_f64() => {
+                            query_builder.bind(v.as_f64())
+                        }
+                        serde_json::Value::String(v) => query_builder.bind(v.as_str()),
+                        _ => query_builder.bind(insert.value.to_string()),
+                    };
+                }
+
+                query_builder
+                    .execute(pool)
+                    .await
+                    .map_err(|e| e.to_string())?;
+
+                Ok("Inserted 1 row".to_string())
+            }
+            DbPool::Sqlite(pool) => {
+                let mut query_builder = sqlx::query(&query);
+                
+                for insert in &inserts {
+                    query_builder = match &insert.value {
+                        serde_json::Value::Null => query_builder.bind(None::<String>),
+                        serde_json::Value::Bool(v) => query_builder.bind(v),
+                        serde_json::Value::Number(v) if v.is_i64() => {
+                            query_builder.bind(v.as_i64())
+                        }
+                        serde_json::Value::Number(v) if v.is_f64() => {
+                            query_builder.bind(v.as_f64())
+                        }
+                        serde_json::Value::String(v) => query_builder.bind(v.as_str()),
+                        _ => query_builder.bind(insert.value.to_string()),
+                    };
+                }
+
+                query_builder
+                    .execute(pool)
+                    .await
+                    .map_err(|e| e.to_string())?;
+
+                Ok("Inserted 1 row".to_string())
             }
         }
     }

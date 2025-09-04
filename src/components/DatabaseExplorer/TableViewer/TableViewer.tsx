@@ -23,18 +23,27 @@ interface EditedCell {
   originalValue: any;
 }
 
+interface NewRow {
+  tempId: string;
+  values: any[];
+}
+
 const TableViewer: React.FC<TableViewerProps> = ({ tableName, data, loading, connectionId, onRefresh }) => {
   const [editedCells, setEditedCells] = useState<Map<string, EditedCell>>(new Map());
-  const [editingCell, setEditingCell] = useState<{ row: number; col: number } | null>(null);
+  const [newRows, setNewRows] = useState<NewRow[]>([]);
+  const [editingCell, setEditingCell] = useState<{ row: number; col: number; isNew?: boolean } | null>(null);
   const [editValue, setEditValue] = useState<string>('');
   const [showPreview, setShowPreview] = useState(false);
   const [previewQueries, setPreviewQueries] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const status = useStatus();
+  
+  const DISPLAY_ROWS = 50;
 
   useEffect(() => {
-    // Clear edited cells when table changes
+    // Clear edited cells and new rows when table changes
     setEditedCells(new Map());
+    setNewRows([]);
     setEditingCell(null);
   }, [tableName, data]);
 
@@ -44,52 +53,115 @@ const TableViewer: React.FC<TableViewerProps> = ({ tableName, data, loading, con
       inputRef.current.select();
     }
   }, [editingCell]);
-  const handleCellClick = (rowIndex: number, columnIndex: number, currentValue: any) => {
-    const primaryKeyIndex = 0; // Assuming first column is primary key
-    const isEditable = columnIndex !== primaryKeyIndex; // Don't edit primary keys
-    
-    if (!isEditable) return;
-    
-    setEditingCell({ row: rowIndex, col: columnIndex });
-    setEditValue(currentValue?.toString() || '');
+  const handleCellDoubleClick = (rowIndex: number, columnIndex: number, currentValue: any, isNewRow: boolean = false) => {
+    if (isNewRow) {
+      // For new rows, all columns are editable
+      setEditingCell({ row: rowIndex, col: columnIndex, isNew: true });
+      setEditValue(currentValue?.toString() || '');
+    } else {
+      const primaryKeyIndex = 0; // Assuming first column is primary key
+      const isEditable = columnIndex !== primaryKeyIndex; // Don't edit primary keys
+      
+      if (!isEditable) return;
+      
+      setEditingCell({ row: rowIndex, col: columnIndex, isNew: false });
+      setEditValue(currentValue?.toString() || '');
+    }
   };
 
-  const handleCellEdit = (rowIndex: number, columnIndex: number, newValue: string) => {
-    const originalValue = data?.rows[rowIndex][columnIndex];
-    const cellKey = `${rowIndex}-${columnIndex}`;
+  const handleCellEdit = (rowIndex: number, columnIndex: number, newValue: string, isNewRow: boolean = false) => {
+    // Get the initial value that was there when editing started
+    const initialValue = editingCell ? editValue : '';
     
-    // Parse value based on original type
-    let parsedValue: any = newValue;
-    if (typeof originalValue === 'number') {
-      parsedValue = parseFloat(newValue) || 0;
-    } else if (typeof originalValue === 'boolean') {
-      parsedValue = newValue.toLowerCase() === 'true';
-    }
-    
-    if (parsedValue !== originalValue) {
-      const newEditedCells = new Map(editedCells);
-      newEditedCells.set(cellKey, {
-        rowIndex,
-        columnIndex,
-        value: parsedValue,
-        originalValue
-      });
-      setEditedCells(newEditedCells);
+    if (isNewRow) {
+      // Handle editing for new rows
+      const actualRowIndex = rowIndex - (data?.rows.length || 0);
+      
+      // Parse value based on expected type (infer from existing data if available)
+      let parsedValue: any = newValue;
+      if (data && data.rows.length > 0 && data.rows[0][columnIndex] !== undefined) {
+        const sampleValue = data.rows[0][columnIndex];
+        if (typeof sampleValue === 'number') {
+          parsedValue = newValue === '' ? null : (parseFloat(newValue) || 0);
+        } else if (typeof sampleValue === 'boolean') {
+          parsedValue = newValue.toLowerCase() === 'true';
+        }
+      }
+      
+      // Only update if value actually changed and is not empty
+      if (newValue !== '' && newValue !== initialValue) {
+        const newRowsCopy = [...newRows];
+        
+        // Find or create the new row
+        let newRow = newRowsCopy[actualRowIndex];
+        if (!newRow) {
+          newRow = {
+            tempId: `new-${Date.now()}-${actualRowIndex}`,
+            values: new Array(data?.columns.length || 0).fill(null)
+          };
+          newRowsCopy[actualRowIndex] = newRow;
+        }
+        
+        newRow.values[columnIndex] = parsedValue === '' ? null : parsedValue;
+        setNewRows(newRowsCopy);
+      } else if (newValue === '') {
+        // If clearing the value, check if we should remove the row entirely
+        const actualRowIndex = rowIndex - (data?.rows.length || 0);
+        const newRowsCopy = [...newRows];
+        const newRow = newRowsCopy[actualRowIndex];
+        
+        if (newRow) {
+          newRow.values[columnIndex] = null;
+          
+          // If all values are null, remove the row from newRows
+          if (newRow.values.every(v => v === null || v === '')) {
+            newRowsCopy.splice(actualRowIndex, 1);
+          }
+          
+          setNewRows(newRowsCopy);
+        }
+      }
     } else {
-      // If value is same as original, remove from edited cells
-      const newEditedCells = new Map(editedCells);
-      newEditedCells.delete(cellKey);
-      setEditedCells(newEditedCells);
+      // Handle editing for existing rows
+      const originalValue = data?.rows[rowIndex][columnIndex];
+      const cellKey = `${rowIndex}-${columnIndex}`;
+      
+      // Parse value based on original type
+      let parsedValue: any = newValue;
+      if (typeof originalValue === 'number') {
+        parsedValue = newValue === '' ? null : (parseFloat(newValue) || 0);
+      } else if (typeof originalValue === 'boolean') {
+        parsedValue = newValue.toLowerCase() === 'true';
+      }
+      
+      // Only add to edited cells if value actually changed
+      if (parsedValue !== originalValue && newValue !== originalValue?.toString()) {
+        const newEditedCells = new Map(editedCells);
+        newEditedCells.set(cellKey, {
+          rowIndex,
+          columnIndex,
+          value: parsedValue,
+          originalValue
+        });
+        setEditedCells(newEditedCells);
+      } else {
+        // If value is same as original or user didn't change anything, remove from edited cells
+        const newEditedCells = new Map(editedCells);
+        newEditedCells.delete(cellKey);
+        setEditedCells(newEditedCells);
+      }
     }
     
     setEditingCell(null);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent, rowIndex: number, columnIndex: number) => {
+  const handleKeyDown = (e: React.KeyboardEvent, rowIndex: number, columnIndex: number, isNewRow: boolean = false) => {
     if (e.key === 'Enter') {
-      handleCellEdit(rowIndex, columnIndex, editValue);
+      handleCellEdit(rowIndex, columnIndex, editValue, isNewRow);
     } else if (e.key === 'Escape') {
+      // Cancel editing without saving
       setEditingCell(null);
+      setEditValue('');
     }
   };
 
@@ -97,14 +169,10 @@ const TableViewer: React.FC<TableViewerProps> = ({ tableName, data, loading, con
     const queries: string[] = [];
     const pkColumn = data?.columns[0] || 'id'; // Assuming first column is primary key
     
-    // Generate the same queries that will be sent to backend
-    // These use parameterized placeholders that will be bound in Rust
+    // Generate UPDATE queries for edited cells
     editedCells.forEach((cell) => {
       const columnName = data!.columns[cell.columnIndex];
       const primaryKeyValue = data!.rows[cell.rowIndex][0];
-      
-      // Show the parameterized query format
-      const query = `UPDATE ${tableName} SET ${columnName} = $1 WHERE ${pkColumn} = $2`;
       
       // Format the actual values that will be bound
       let valueDisplay: string;
@@ -125,16 +193,48 @@ const TableViewer: React.FC<TableViewerProps> = ({ tableName, data, loading, con
         pkDisplay = primaryKeyValue.toString();
       }
       
-      // Show the full query with values that will be executed
       const fullQuery = `UPDATE ${tableName} SET ${columnName} = ${valueDisplay} WHERE ${pkColumn} = ${pkDisplay};`;
       queries.push(fullQuery);
+    });
+    
+    // Generate INSERT queries for new rows
+    newRows.forEach((newRow) => {
+      if (newRow.values.some(v => v !== null && v !== '')) {
+        const columns = data?.columns || [];
+        const nonNullColumns: string[] = [];
+        const nonNullValues: string[] = [];
+        
+        newRow.values.forEach((value, index) => {
+          if (value !== null && value !== '') {
+            nonNullColumns.push(columns[index]);
+            
+            let valueDisplay: string;
+            if (value === null) {
+              valueDisplay = 'NULL';
+            } else if (typeof value === 'string') {
+              valueDisplay = `'${value.replace(/'/g, "''")}'`;
+            } else if (typeof value === 'boolean') {
+              valueDisplay = value ? 'TRUE' : 'FALSE';
+            } else {
+              valueDisplay = value.toString();
+            }
+            nonNullValues.push(valueDisplay);
+          }
+        });
+        
+        if (nonNullColumns.length > 0) {
+          const insertQuery = `INSERT INTO ${tableName} (${nonNullColumns.join(', ')}) VALUES (${nonNullValues.join(', ')});`;
+          queries.push(insertQuery);
+        }
+      }
     });
     
     return queries;
   };
 
   const handlePreview = () => {
-    if (editedCells.size === 0) return;
+    const hasChanges = editedCells.size > 0 || newRows.some(row => row.values.some(v => v !== null && v !== ''));
+    if (!hasChanges) return;
     
     const queries = generatePreviewQueries();
     setPreviewQueries(queries);
@@ -142,39 +242,73 @@ const TableViewer: React.FC<TableViewerProps> = ({ tableName, data, loading, con
   };
 
   const handleApplyChanges = async () => {
-    if (!connectionId || !tableName || editedCells.size === 0) return;
+    const hasChanges = editedCells.size > 0 || newRows.some(row => row.values.some(v => v !== null && v !== ''));
+    if (!connectionId || !tableName || !hasChanges) return;
     
     try {
       status.setInfo('Applying changes...');
       
-      // Convert edited cells to update statements
-      const updates: Array<{
-        row: number;
-        column: string;
-        value: any;
-        primary_key: any;
-      }> = [];
-      
-      editedCells.forEach((cell) => {
-        updates.push({
-          row: cell.rowIndex,
-          column: data!.columns[cell.columnIndex],
-          value: cell.value,
-          primary_key: data!.rows[cell.rowIndex][0] // Assuming first column is primary key
+      // Handle UPDATE operations for edited cells
+      if (editedCells.size > 0) {
+        const updates: Array<{
+          row: number;
+          column: string;
+          value: any;
+          primary_key: any;
+        }> = [];
+        
+        editedCells.forEach((cell) => {
+          updates.push({
+            row: cell.rowIndex,
+            column: data!.columns[cell.columnIndex],
+            value: cell.value,
+            primary_key: data!.rows[cell.rowIndex][0] // Assuming first column is primary key
+          });
         });
-      });
+        
+        // Call Rust command to update the database
+        await invoke('update_table_data', {
+          connectionId,
+          tableName,
+          updates
+        });
+      }
       
-      // Call Rust command to update the database
-      await invoke('update_table_data', {
-        connectionId,
-        tableName,
-        updates
-      });
+      // Handle INSERT operations for new rows
+      const validNewRows = newRows.filter(row => row.values.some(v => v !== null && v !== ''));
+      if (validNewRows.length > 0) {
+        for (const newRow of validNewRows) {
+          const inserts: Array<{
+            column: string;
+            value: any;
+          }> = [];
+          
+          newRow.values.forEach((value, index) => {
+            if (value !== null && value !== '') {
+              inserts.push({
+                column: data!.columns[index],
+                value: value
+              });
+            }
+          });
+          
+          if (inserts.length > 0) {
+            // Call Rust command to insert into database
+            await invoke('insert_table_data', {
+              connectionId,
+              tableName,
+              inserts
+            });
+          }
+        }
+      }
       
-      status.setSuccess(`Applied ${editedCells.size} changes`);
+      const totalChanges = editedCells.size + validNewRows.length;
+      status.setSuccess(`Applied ${totalChanges} changes`);
       
-      // Clear edited cells and refresh data
+      // Clear edited cells and new rows, then refresh data
       setEditedCells(new Map());
+      setNewRows([]);
       setShowPreview(false);
       setPreviewQueries([]);
       if (onRefresh) {
@@ -238,7 +372,7 @@ const TableViewer: React.FC<TableViewerProps> = ({ tableName, data, loading, con
     <div className={styles.tableViewer}>
       <div className={styles.header}>
         <h2>{tableName}</h2>
-        {editedCells.size > 0 && (
+        {(editedCells.size > 0 || newRows.some(row => row.values.some(v => v !== null && v !== ''))) && (
           <div className={styles.actions}>
             <button className={styles.actionBtn} onClick={handlePreview}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -251,9 +385,9 @@ const TableViewer: React.FC<TableViewerProps> = ({ tableName, data, loading, con
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                 <path d="M20 6L9 17l-5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              Apply {editedCells.size} change{editedCells.size > 1 ? 's' : ''}
+              Apply {editedCells.size + newRows.filter(row => row.values.some(v => v !== null && v !== '')).length} change{(editedCells.size + newRows.filter(row => row.values.some(v => v !== null && v !== '')).length) > 1 ? 's' : ''}
             </button>
-            <button className={styles.actionBtn} onClick={() => { setEditedCells(new Map()); setShowPreview(false); }}>
+            <button className={styles.actionBtn} onClick={() => { setEditedCells(new Map()); setNewRows([]); setShowPreview(false); }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                 <line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                 <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -315,60 +449,97 @@ const TableViewer: React.FC<TableViewerProps> = ({ tableName, data, loading, con
             </tr>
           </thead>
           <tbody>
-            {data.rows.map((row, rowIndex) => (
-              <tr key={rowIndex}>
-                {row.map((cell, cellIndex) => {
-                  const cellValue = getCellValue(rowIndex, cellIndex);
-                  const isNumber = typeof cellValue === 'number';
-                  const isBoolean = typeof cellValue === 'boolean';
-                  const isEditing = editingCell?.row === rowIndex && editingCell?.col === cellIndex;
-                  const isEdited = isCellEdited(rowIndex, cellIndex);
-                  const isPrimaryKey = cellIndex === 0; // Assuming first column is primary key
+            {(() => {
+              const existingRows = data.rows || [];
+              const totalRows = Math.max(DISPLAY_ROWS, existingRows.length + newRows.length);
+              const allRows = [];
+              
+              // Add existing rows
+              for (let i = 0; i < existingRows.length && i < totalRows; i++) {
+                allRows.push({ type: 'existing', data: existingRows[i], index: i });
+              }
+              
+              // Add new rows
+              for (let i = 0; i < newRows.length && allRows.length < totalRows; i++) {
+                allRows.push({ type: 'new', data: newRows[i], index: existingRows.length + i });
+              }
+              
+              // Add empty rows to reach DISPLAY_ROWS
+              while (allRows.length < totalRows) {
+                allRows.push({ type: 'empty', data: null, index: allRows.length });
+              }
+              
+              return allRows.map((rowInfo, displayIndex) => {
+                const isNewRow = rowInfo.type === 'new';
+                const isEmpty = rowInfo.type === 'empty';
+                const rowData = isEmpty ? 
+                  new Array(data?.columns.length || 0).fill(null) : 
+                  (isNewRow ? (rowInfo.data as NewRow).values : rowInfo.data as any[]);
+                
+                return (
+                  <tr 
+                    key={displayIndex} 
+                    className={isNewRow ? styles.newRow : isEmpty ? styles.emptyRow : ''}
+                  >
+                    {(data?.columns || []).map((_, cellIndex) => {
+                      const cellValue = isEmpty ? null : 
+                        (isNewRow ? rowData[cellIndex] : getCellValue(rowInfo.index, cellIndex));
+                      const isNumber = typeof cellValue === 'number';
+                      const isBoolean = typeof cellValue === 'boolean';
+                      const isEditing = editingCell?.row === rowInfo.index && 
+                                      editingCell?.col === cellIndex && 
+                                      editingCell?.isNew === (isNewRow || isEmpty);
+                      const isEdited = !isNewRow && !isEmpty && isCellEdited(rowInfo.index, cellIndex);
+                      const isPrimaryKey = cellIndex === 0 && !isNewRow && !isEmpty;
 
-                  return (
-                    <td
-                      key={cellIndex}
-                      className={`
-                        ${isNumber ? styles.numberCell : isBoolean ? styles.booleanCell : ''}
-                        ${isEdited ? styles.editedCell : ''}
-                        ${!isPrimaryKey ? styles.editableCell : ''}
-                      `}
-                      onClick={() => !isEditing && handleCellClick(rowIndex, cellIndex, cellValue)}
-                    >
-                      {isEditing ? (
-                        <input
-                          ref={inputRef}
-                          type="text"
-                          className={styles.cellInput}
-                          value={editValue}
-                          onChange={(e) => setEditValue(e.target.value)}
-                          onBlur={() => handleCellEdit(rowIndex, cellIndex, editValue)}
-                          onKeyDown={(e) => handleKeyDown(e, rowIndex, cellIndex)}
-                        />
-                      ) : (
-                        <div className={styles.cellContent}>
-                          {cellValue === null ? (
-                            <span className={styles.nullValue}>NULL</span>
-                          ) : isBoolean ? (
-                            <span className={styles.booleanValue}>{cellValue.toString()}</span>
-                          ) : isNumber ? (
-                            <span className={styles.numberValue}>{cellValue.toLocaleString()}</span>
+                      return (
+                        <td
+                          key={cellIndex}
+                          className={`
+                            ${isNumber ? styles.numberCell : isBoolean ? styles.booleanCell : ''}
+                            ${isEdited ? styles.editedCell : ''}
+                            ${(!isPrimaryKey || isNewRow || isEmpty) ? styles.editableCell : ''}
+                          `}
+                          onDoubleClick={() => !isEditing && handleCellDoubleClick(rowInfo.index, cellIndex, cellValue, isNewRow || isEmpty)}
+                        >
+                          {isEditing ? (
+                            <input
+                              ref={inputRef}
+                              type="text"
+                              className={styles.cellInput}
+                              value={editValue}
+                              onChange={(e) => setEditValue(e.target.value)}
+                              onBlur={() => handleCellEdit(rowInfo.index, cellIndex, editValue, isNewRow || isEmpty)}
+                              onKeyDown={(e) => handleKeyDown(e, rowInfo.index, cellIndex, isNewRow || isEmpty)}
+                            />
                           ) : (
-                            <span>{cellValue}</span>
+                            <div className={styles.cellContent}>
+                              {cellValue === null || cellValue === '' ? (
+                                <span className={styles.nullValue}>
+                                  {isEmpty || (isNewRow && cellValue === null) ? '' : 'NULL'}
+                                </span>
+                              ) : isBoolean ? (
+                                <span className={styles.booleanValue}>{cellValue.toString()}</span>
+                              ) : isNumber ? (
+                                <span className={styles.numberValue}>{cellValue.toLocaleString()}</span>
+                              ) : (
+                                <span>{cellValue}</span>
+                              )}
+                            </div>
                           )}
-                        </div>
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              });
+            })()}
           </tbody>
         </table>
       </div>
 
       <div className={styles.footer}>
-        <span>Showing {data.rows.length} rows</span>
+        <span>Showing {data.rows.length} rows (50 total slots)</span>
         <div className={styles.pagination}>
           <button disabled>Previous</button>
           <span>Page 1 of 1</span>
