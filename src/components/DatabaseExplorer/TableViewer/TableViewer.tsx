@@ -23,7 +23,7 @@ const TableViewer: React.FC<TableViewerProps> = ({ tableName, data, loading, con
   const tabs: Tab[] = [
     {
       id: 'data',
-      label: 'Data',
+      label: 'Content',
       icon: (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
           <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="1.5" />
@@ -35,7 +35,7 @@ const TableViewer: React.FC<TableViewerProps> = ({ tableName, data, loading, con
     },
     {
       id: 'schema',
-      label: 'Schema',
+      label: 'Structure',
       icon: (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
           <path d="M12 3v18M3 12h18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />

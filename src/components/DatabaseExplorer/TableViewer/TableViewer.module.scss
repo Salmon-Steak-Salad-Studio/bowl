@@ -64,7 +64,7 @@
     background: var(--bg-hover);
     border-color: var(--primary);
     color: var(--text-primary);
-    
+
     svg {
       transform: scale(1.05);
     }
@@ -106,7 +106,7 @@
     color: var(--text-secondary);
     font-size: 12px;
     font-weight: 600;
-    text-transform: uppercase;
+    // text-transform: uppercase;
     letter-spacing: 0.5px;
     border-bottom: 2px solid var(--border-primary);
     white-space: nowrap;
@@ -142,7 +142,7 @@
 
     &.newRow {
       background: var(--success-bg);
-      
+
       &:hover {
         background: var(--success-bg-hover);
       }
@@ -150,7 +150,7 @@
 
     &.emptyRow {
       opacity: 0.3;
-      
+
       &:hover {
         opacity: 0.5;
         background: var(--bg-hover);
@@ -178,7 +178,7 @@
 
       &:hover {
         background: var(--primary-bg);
-        
+
         &::after {
           content: 'Double-click to edit';
           position: absolute;

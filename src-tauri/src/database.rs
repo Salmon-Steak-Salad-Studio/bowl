@@ -83,7 +83,7 @@ impl DbPool {
                         0 as row_count
                     FROM information_schema.tables
                     WHERE table_schema NOT IN ('pg_catalog', 'information_schema')
-                    ORDER BY table_name
+                    ORDER BY table_schema, table_name
                 "#;
 
                 let rows = sqlx::query(query)
@@ -109,6 +109,7 @@ impl DbPool {
                         table_rows as row_count
                     FROM information_schema.tables
                     WHERE table_schema = DATABASE()
+                    AND table_name NOT LIKE '\_%' ESCAPE '\'
                     ORDER BY table_name
                 "#;
 
@@ -136,6 +137,7 @@ impl DbPool {
                     FROM sqlite_master m
                     WHERE type='table' 
                     AND name NOT LIKE 'sqlite_%'
+                    AND name NOT LIKE '\_%' ESCAPE '\'
                     ORDER BY name
                 "#;
 
@@ -169,8 +171,125 @@ impl DbPool {
         }
     }
 
-    pub async fn get_table_data(&self, table_name: &str, limit: i64) -> Result<TableData, String> {
-        let query = format!("SELECT * FROM {} LIMIT {}", table_name, limit);
+    pub async fn get_system_tables(&self) -> Result<Vec<TableInfo>, String> {
+        match self {
+            DbPool::Postgres(pool) => {
+                let query = r#"
+                    SELECT 
+                        table_schema as schema,
+                        table_name as name,
+                        0 as row_count
+                    FROM information_schema.tables
+                    WHERE table_schema NOT IN ('pg_catalog', 'information_schema', 'public')
+                    ORDER BY table_schema, table_name
+                "#;
+
+                let rows = sqlx::query(query)
+                    .fetch_all(pool)
+                    .await
+                    .map_err(|e| e.to_string())?;
+
+                let tables: Vec<TableInfo> = rows
+                    .iter()
+                    .map(|row| TableInfo {
+                        schema: row.try_get("schema").ok(),
+                        name: row.get("name"),
+                        row_count: row.try_get("row_count").unwrap_or(0),
+                    })
+                    .collect();
+
+                Ok(tables)
+            }
+            DbPool::MySql(pool) => {
+                let query = r#"
+                    SELECT 
+                        table_name as name,
+                        table_rows as row_count
+                    FROM information_schema.tables
+                    WHERE table_schema = DATABASE()
+                    AND table_name LIKE '\_%' ESCAPE '\'
+                    ORDER BY table_name
+                "#;
+
+                let rows = sqlx::query(query)
+                    .fetch_all(pool)
+                    .await
+                    .map_err(|e| e.to_string())?;
+
+                let tables: Vec<TableInfo> = rows
+                    .iter()
+                    .map(|row| TableInfo {
+                        schema: None,
+                        name: row.get("name"),
+                        row_count: row.try_get("row_count").unwrap_or(0),
+                    })
+                    .collect();
+
+                Ok(tables)
+            }
+            DbPool::Sqlite(pool) => {
+                let query = r#"
+                    SELECT 
+                        name,
+                        (SELECT COUNT(*) FROM sqlite_master AS sm WHERE sm.name = m.name) as row_count
+                    FROM sqlite_master m
+                    WHERE type='table' 
+                    AND (name LIKE 'sqlite_%' OR name LIKE '\_%' ESCAPE '\')
+                    ORDER BY name
+                "#;
+
+                let rows = sqlx::query(query)
+                    .fetch_all(pool)
+                    .await
+                    .map_err(|e| e.to_string())?;
+
+                let mut tables = Vec::new();
+                for row in rows {
+                    let table_name: String = row.get("name");
+                    
+                    // For SQLite, try to get actual row count
+                    let count_query = format!("SELECT COUNT(*) as count FROM \"{}\"", table_name);
+                    let row_count = match sqlx::query(&count_query).fetch_one(pool).await {
+                        Ok(count_row) => count_row.try_get::<i64, _>("count").unwrap_or(0),
+                        Err(_) => 0, // If counting fails, default to 0
+                    };
+
+                    tables.push(TableInfo {
+                        schema: None,
+                        name: table_name,
+                        row_count,
+                    });
+                }
+
+                Ok(tables)
+            }
+        }
+    }
+
+    pub async fn get_table_data(&self, table_name: &str, table_schema: Option<&str>, limit: i64) -> Result<TableData, String> {
+        // Build fully qualified table name with schema if provided
+        let query = match self {
+            DbPool::Postgres(_) => {
+                // PostgreSQL uses schema.table notation
+                if let Some(schema) = table_schema {
+                    format!("SELECT * FROM \"{}\".\"{}\" LIMIT {}", schema, table_name, limit)
+                } else {
+                    format!("SELECT * FROM \"{}\" LIMIT {}", table_name, limit)
+                }
+            }
+            DbPool::MySql(_) => {
+                // MySQL uses database.table notation (schema is database in MySQL)
+                if let Some(schema) = table_schema {
+                    format!("SELECT * FROM `{}`.`{}` LIMIT {}", schema, table_name, limit)
+                } else {
+                    format!("SELECT * FROM `{}` LIMIT {}", table_name, limit)
+                }
+            }
+            DbPool::Sqlite(_) => {
+                // SQLite doesn't have schemas, just use table name
+                format!("SELECT * FROM \"{}\" LIMIT {}", table_name, limit)
+            }
+        };
 
         match self {
             DbPool::Postgres(pool) => {

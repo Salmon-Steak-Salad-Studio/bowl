@@ -77,9 +77,24 @@ async fn get_tables(
 }
 
 #[command]
+async fn get_system_tables(
+    connection_id: String,
+    connections: State<'_, DbConnections>,
+) -> Result<Vec<TableInfo>, String> {
+    let conns = connections.read().await;
+
+    if let Some(pool) = conns.get(&connection_id) {
+        pool.get_system_tables().await
+    } else {
+        Err(format!("Connection not found: {}", connection_id))
+    }
+}
+
+#[command]
 async fn get_table_data(
     connection_id: String,
     table_name: String,
+    table_schema: Option<String>,
     limit: Option<i64>,
     connections: State<'_, DbConnections>,
 ) -> Result<TableData, String> {
@@ -87,7 +102,8 @@ async fn get_table_data(
 
     if let Some(pool) = conns.get(&connection_id) {
         let limit = limit.unwrap_or(100);
-        pool.get_table_data(&table_name, limit).await
+        let schema = table_schema.as_deref();
+        pool.get_table_data(&table_name, schema, limit).await
     } else {
         Err(format!("Connection not found: {}", connection_id))
     }
@@ -152,6 +168,7 @@ pub fn run() {
             connect_database,
             disconnect_database,
             get_tables,
+            get_system_tables,
             get_table_data,
             get_table_schema,
             update_table_data,

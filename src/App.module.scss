@@ -30,15 +30,15 @@
   top: var(--titlebar-height);
   left: var(--sidebar-width);
   right: 4px;
-  bottom: 28px;
+  bottom: 32px;
 
   display: flex;
   flex-direction: column;
   justify-content: center;
   text-align: center;
   flex: 1;
-  // overflow: hidden;
-  overflow-y: auto;
+  overflow: hidden;
+  // overflow-y: auto;
   background: var(--bg-primary);
 
   border: 1px solid var(--border-primary);

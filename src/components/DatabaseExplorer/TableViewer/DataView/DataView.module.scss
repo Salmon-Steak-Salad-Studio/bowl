@@ -66,7 +66,7 @@
     color: var(--text-primary);
     font-size: 12px;
     font-weight: 600;
-    text-transform: uppercase;
+    // text-transform: uppercase;
     letter-spacing: 0.5px;
     border-bottom: 2px solid var(--border-primary);
     white-space: nowrap;
@@ -102,7 +102,7 @@
 
     &.newRow {
       background: var(--new-row);
-      
+
       &:hover {
         background: var(--bg-hover);
       }
@@ -110,7 +110,7 @@
 
     &.emptyRow {
       opacity: 0.3;
-      
+
       &:hover {
         opacity: 0.5;
         background: var(--bg-hover);
@@ -138,7 +138,7 @@
 
       &:hover {
         background: var(--bg-active);
-        
+
         &::after {
           content: 'Double-click to edit';
           position: absolute;

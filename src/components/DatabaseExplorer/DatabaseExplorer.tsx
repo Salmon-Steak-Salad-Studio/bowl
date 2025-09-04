@@ -148,10 +148,11 @@ const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection }) => {
     }
   };
 
-  const handleTableSelect = async (tableName: string) => {
+  const handleTableSelect = async (tableName: string, schema?: string) => {
     setLoading(true);
     setSelectedTable(tableName);
-    status.setInfo(`Loading table ${tableName}...`);
+    const fullTableName = schema ? `${schema}.${tableName}` : tableName;
+    status.setInfo(`Loading table ${fullTableName}...`);
     setTableData(null);
     setError(null);
 
@@ -159,11 +160,12 @@ const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection }) => {
       const data = await invoke<TableData>('get_table_data', {
         connectionId: connection.id,
         tableName,
+        tableSchema: schema,
         limit: 100
       });
 
       setTableData(data);
-      status.setSuccess(`Table ${tableName}: ${data.rows.length} rows`);
+      status.setSuccess(`Table ${fullTableName}: ${data.rows.length} rows`);
     } catch (err) {
       console.error('Failed to load table data:', err);
       setError(err as string);
@@ -210,6 +212,7 @@ const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection }) => {
             tables={tables}
             selectedTable={selectedTable}
             onTableSelect={handleTableSelect}
+            connectionId={connection.id}
           />
         </div>
 
