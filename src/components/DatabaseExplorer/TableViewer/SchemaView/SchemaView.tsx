@@ -37,10 +37,10 @@ const SchemaView: React.FC<SchemaViewProps> = ({ tableName, connectionId }) => {
     if (isPrimary) {
       return (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-          <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z" 
-                fill="var(--warning)" 
-                stroke="var(--warning)" 
-                strokeWidth="1"/>
+          <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"
+            fill="var(--warning)"
+            stroke="var(--warning)"
+            strokeWidth="1" />
         </svg>
       );
     }
@@ -49,45 +49,45 @@ const SchemaView: React.FC<SchemaViewProps> = ({ tableName, connectionId }) => {
     if (type.includes('int') || type.includes('number') || type.includes('decimal') || type.includes('float')) {
       return (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-          <rect x="3" y="6" width="18" height="12" rx="2" stroke="var(--info)" strokeWidth="2" fill="var(--info)" fillOpacity="0.1"/>
-          <path d="M8 10h2v4H8zm4-2h2v6h-2z" fill="var(--info)"/>
+          <rect x="3" y="6" width="18" height="12" rx="2" stroke="var(--info)" strokeWidth="2" fill="var(--info)" fillOpacity="0.1" />
+          <path d="M8 10h2v4H8zm4-2h2v6h-2z" fill="var(--info)" />
         </svg>
       );
     }
-    
+
     if (type.includes('text') || type.includes('varchar') || type.includes('char')) {
       return (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-          <path d="M4 7V4a1 1 0 011-1h14a1 1 0 011 1v3M4 7h16M4 7v13a1 1 0 001 1h14a1 1 0 001-1V7" 
-                stroke="var(--success)" strokeWidth="2" fill="none"/>
-          <path d="M8 11h8M8 15h6" stroke="var(--success)" strokeWidth="1.5" strokeLinecap="round"/>
+          <path d="M4 7V4a1 1 0 011-1h14a1 1 0 011 1v3M4 7h16M4 7v13a1 1 0 001 1h14a1 1 0 001-1V7"
+            stroke="var(--success)" strokeWidth="2" fill="none" />
+          <path d="M8 11h8M8 15h6" stroke="var(--success)" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       );
     }
-    
+
     if (type.includes('bool') || type.includes('boolean')) {
       return (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-          <circle cx="12" cy="12" r="9" stroke="var(--accent)" strokeWidth="2" fill="var(--accent)" fillOpacity="0.1"/>
-          <path d="M9 12l2 2 4-4" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          <circle cx="12" cy="12" r="9" stroke="var(--accent)" strokeWidth="2" fill="var(--accent)" fillOpacity="0.1" />
+          <path d="M9 12l2 2 4-4" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
     }
-    
+
     if (type.includes('date') || type.includes('time') || type.includes('timestamp')) {
       return (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-          <rect x="3" y="4" width="18" height="16" rx="2" stroke="var(--text-secondary)" strokeWidth="2" fill="none"/>
-          <path d="M8 2v4M16 2v4M3 10h18" stroke="var(--text-secondary)" strokeWidth="1.5" strokeLinecap="round"/>
+          <rect x="3" y="4" width="18" height="16" rx="2" stroke="var(--text-secondary)" strokeWidth="2" fill="none" />
+          <path d="M8 2v4M16 2v4M3 10h18" stroke="var(--text-secondary)" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       );
     }
-    
+
     // Default for other types
     return (
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-        <circle cx="12" cy="12" r="9" stroke="var(--text-secondary)" strokeWidth="2" fill="none"/>
-        <path d="M12 8v4M12 16h.01" stroke="var(--text-secondary)" strokeWidth="2" strokeLinecap="round"/>
+        <circle cx="12" cy="12" r="9" stroke="var(--text-secondary)" strokeWidth="2" fill="none" />
+        <path d="M12 8v4M12 16h.01" stroke="var(--text-secondary)" strokeWidth="2" strokeLinecap="round" />
       </svg>
     );
   };
@@ -105,8 +105,8 @@ const SchemaView: React.FC<SchemaViewProps> = ({ tableName, connectionId }) => {
     return (
       <div className={styles.errorState}>
         <svg width="64" height="64" viewBox="0 0 24 24" fill="none">
-          <circle cx="12" cy="12" r="9" stroke="var(--error)" strokeWidth="2"/>
-          <path d="M9 9l6 6M15 9l-6 6" stroke="var(--error)" strokeWidth="2" strokeLinecap="round"/>
+          <circle cx="12" cy="12" r="9" stroke="var(--error)" strokeWidth="2" />
+          <path d="M9 9l6 6M15 9l-6 6" stroke="var(--error)" strokeWidth="2" strokeLinecap="round" />
         </svg>
         <h3>Failed to load schema</h3>
         <p>{error}</p>
@@ -122,7 +122,7 @@ const SchemaView: React.FC<SchemaViewProps> = ({ tableName, connectionId }) => {
           {schema.length} column{schema.length !== 1 ? 's' : ''}
         </div>
       </div>
-      
+
       <div className={styles.schemaTable}>
         <table>
           <thead>
@@ -158,18 +158,18 @@ const SchemaView: React.FC<SchemaViewProps> = ({ tableName, connectionId }) => {
                     {column.is_nullable ? (
                       <>
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                          <circle cx="12" cy="12" r="9" stroke="var(--success)" strokeWidth="2"/>
-                          <path d="M9 12l2 2 4-4" stroke="var(--success)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                          <circle cx="12" cy="12" r="9" stroke="var(--success)" strokeWidth="2" />
+                          <path d="M9 12l2 2 4-4" stroke="var(--success)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
-                        Yes
+                        True
                       </>
                     ) : (
                       <>
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                          <circle cx="12" cy="12" r="9" stroke="var(--error)" strokeWidth="2"/>
-                          <path d="M15 9l-6 6M9 9l6 6" stroke="var(--error)" strokeWidth="2" strokeLinecap="round"/>
+                          <circle cx="12" cy="12" r="9" stroke="var(--error)" strokeWidth="2" />
+                          <path d="M15 9l-6 6M9 9l6 6" stroke="var(--error)" strokeWidth="2" strokeLinecap="round" />
                         </svg>
-                        No
+                        False
                       </>
                     )}
                   </span>
@@ -188,8 +188,8 @@ const SchemaView: React.FC<SchemaViewProps> = ({ tableName, connectionId }) => {
                     {column.is_primary && (
                       <span className={styles.constraint} title="Primary Key">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                          <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z" 
-                                fill="var(--warning)" stroke="var(--warning)" strokeWidth="1"/>
+                          <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"
+                            fill="var(--warning)" stroke="var(--warning)" strokeWidth="1" />
                         </svg>
                         PK
                       </span>
@@ -197,8 +197,8 @@ const SchemaView: React.FC<SchemaViewProps> = ({ tableName, connectionId }) => {
                     {!column.is_nullable && !column.is_primary && (
                       <span className={styles.constraint} title="Not Nullable">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                          <circle cx="12" cy="12" r="9" stroke="var(--error)" strokeWidth="2"/>
-                          <path d="M15 9l-6 6M9 9l6 6" stroke="var(--error)" strokeWidth="2" strokeLinecap="round"/>
+                          <circle cx="12" cy="12" r="9" stroke="var(--error)" strokeWidth="2" />
+                          <path d="M15 9l-6 6M9 9l6 6" stroke="var(--error)" strokeWidth="2" strokeLinecap="round" />
                         </svg>
                         NN
                       </span>

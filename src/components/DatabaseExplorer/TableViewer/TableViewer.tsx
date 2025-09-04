@@ -63,17 +63,13 @@ const TableViewer: React.FC<TableViewerProps> = ({ tableName, data, loading, con
 
   return (
     <div className={styles.tableViewer}>
-      <div className={styles.header}>
-        <h2>{tableName}</h2>
-      </div>
-      
       <Tabs
         tabs={tabs}
         activeTab={activeTab}
         onTabChange={setActiveTab}
         className={styles.tabs}
       />
-      
+
       <div className={styles.tabContent}>
         {activeTab === 'data' && (
           <DataView

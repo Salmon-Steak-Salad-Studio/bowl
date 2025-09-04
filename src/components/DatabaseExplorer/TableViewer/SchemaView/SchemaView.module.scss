@@ -39,14 +39,14 @@
     thead {
       position: sticky;
       top: 0;
-      background: var(--bg-tertiary);
+      background: var(--bg-primary);
       z-index: 1;
     }
 
     th {
       padding: var(--spacing-sm) var(--spacing-md);
       text-align: left;
-      color: var(--text-secondary);
+      color: var(--text-primary);
       font-size: 12px;
       font-weight: 600;
       text-transform: uppercase;
