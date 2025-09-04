@@ -35,6 +35,16 @@ pub struct TableInsert {
     pub value: serde_json::Value,
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ColumnSchema {
+    pub name: String,
+    pub data_type: String,
+    pub is_nullable: bool,
+    pub is_primary: bool,
+    pub default_value: Option<String>,
+    pub max_length: Option<i64>,
+}
+
 impl DbPool {
     pub async fn connect(database_url: &str) -> Result<Self, String> {
         if database_url.starts_with("postgresql://") || database_url.starts_with("postgres://") {
@@ -652,6 +662,117 @@ impl DbPool {
 
                 tx.commit().await.map_err(|e| e.to_string())?;
                 Ok(format!("Updated {} rows", updates_len))
+            }
+        }
+    }
+
+    pub async fn get_table_schema(&self, table_name: &str) -> Result<Vec<ColumnSchema>, String> {
+        match self {
+            DbPool::Postgres(pool) => {
+                let query = r#"
+                    SELECT 
+                        a.attname as column_name,
+                        pg_catalog.format_type(a.atttypid, a.atttypmod) as data_type,
+                        NOT a.attnotnull as is_nullable,
+                        (SELECT EXISTS(
+                            SELECT 1 FROM pg_index i 
+                            WHERE i.indrelid = a.attrelid 
+                            AND a.attnum = ANY(i.indkey) 
+                            AND i.indisprimary
+                        )) as is_primary,
+                        pg_get_expr(ad.adbin, ad.adrelid) as default_value,
+                        CASE 
+                            WHEN a.atttypid = ANY('{1042,1043}'::int[]) THEN a.atttypmod - 4
+                            ELSE NULL
+                        END as max_length
+                    FROM pg_attribute a
+                    LEFT JOIN pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
+                    WHERE a.attrelid = $1::regclass
+                    AND a.attnum > 0
+                    AND NOT a.attisdropped
+                    ORDER BY a.attnum
+                "#;
+
+                let rows = sqlx::query(query)
+                    .bind(table_name)
+                    .fetch_all(pool)
+                    .await
+                    .map_err(|e| e.to_string())?;
+
+                let schema: Vec<ColumnSchema> = rows
+                    .iter()
+                    .map(|row| ColumnSchema {
+                        name: row.get("column_name"),
+                        data_type: row.get("data_type"),
+                        is_nullable: row.get("is_nullable"),
+                        is_primary: row.get("is_primary"),
+                        default_value: row.try_get("default_value").ok(),
+                        max_length: row.try_get("max_length").ok(),
+                    })
+                    .collect();
+
+                Ok(schema)
+            }
+            DbPool::MySql(pool) => {
+                let query = r#"
+                    SELECT 
+                        COLUMN_NAME as column_name,
+                        COLUMN_TYPE as data_type,
+                        IS_NULLABLE = 'YES' as is_nullable,
+                        COLUMN_KEY = 'PRI' as is_primary,
+                        COLUMN_DEFAULT as default_value,
+                        CHARACTER_MAXIMUM_LENGTH as max_length
+                    FROM INFORMATION_SCHEMA.COLUMNS
+                    WHERE TABLE_SCHEMA = DATABASE()
+                    AND TABLE_NAME = ?
+                    ORDER BY ORDINAL_POSITION
+                "#;
+
+                let rows = sqlx::query(query)
+                    .bind(table_name)
+                    .fetch_all(pool)
+                    .await
+                    .map_err(|e| e.to_string())?;
+
+                let schema: Vec<ColumnSchema> = rows
+                    .iter()
+                    .map(|row| ColumnSchema {
+                        name: row.get("column_name"),
+                        data_type: row.get("data_type"),
+                        is_nullable: row.get("is_nullable"),
+                        is_primary: row.get("is_primary"),
+                        default_value: row.try_get("default_value").ok(),
+                        max_length: row.try_get("max_length").ok(),
+                    })
+                    .collect();
+
+                Ok(schema)
+            }
+            DbPool::Sqlite(pool) => {
+                let query = format!("PRAGMA table_info({})", table_name);
+                let rows = sqlx::query(&query)
+                    .fetch_all(pool)
+                    .await
+                    .map_err(|e| e.to_string())?;
+
+                let schema: Vec<ColumnSchema> = rows
+                    .iter()
+                    .map(|row| {
+                        let pk: i32 = row.get("pk");
+                        let notnull: i32 = row.get("notnull");
+                        
+                        ColumnSchema {
+                            name: row.get("name"),
+                            data_type: row.get("type"),
+                            is_nullable: notnull == 0,
+                            is_primary: pk > 0,
+                            default_value: row.try_get("dflt_value").ok(),
+                            max_length: None,
+                        }
+                    })
+                    .collect();
+
+                Ok(schema)
             }
         }
     }

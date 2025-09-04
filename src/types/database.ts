@@ -42,3 +42,12 @@ export const DEFAULT_PORTS: Record<DatabaseType, number> = {
   mongodb: 27017,
   redis: 6379
 };
+
+export interface ColumnSchema {
+  name: string;
+  data_type: string;
+  is_nullable: boolean;
+  is_primary: boolean;
+  default_value?: string | null;
+  max_length?: number | null;
+}

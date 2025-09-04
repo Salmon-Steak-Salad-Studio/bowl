@@ -1,0 +1,237 @@
+.schemaView {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-md);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--spacing-lg);
+  padding-bottom: var(--spacing-sm);
+  border-bottom: 1px solid var(--border-primary);
+
+  h3 {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 18px;
+    font-weight: 600;
+  }
+}
+
+.stats {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.schemaTable {
+  flex: 1;
+  overflow: auto;
+
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+
+    thead {
+      position: sticky;
+      top: 0;
+      background: var(--bg-tertiary);
+      z-index: 1;
+    }
+
+    th {
+      padding: var(--spacing-sm) var(--spacing-md);
+      text-align: left;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 2px solid var(--border-primary);
+      background: var(--bg-tertiary);
+      white-space: nowrap;
+
+      &:first-child {
+        border-top-left-radius: var(--radius-md);
+      }
+
+      &:last-child {
+        border-top-right-radius: var(--radius-md);
+      }
+    }
+
+    tbody tr {
+      transition: background var(--transition-fast);
+
+      &:hover {
+        background: var(--bg-hover);
+      }
+
+      &.primaryKey {
+        background: rgba(222, 158, 49, 0.1);
+        
+        &:hover {
+          background: rgba(222, 158, 49, 0.15);
+        }
+      }
+    }
+
+    td {
+      padding: var(--spacing-sm) var(--spacing-md);
+      border-bottom: 1px solid var(--border-secondary);
+      color: var(--text-primary);
+      font-size: 13px;
+      vertical-align: top;
+    }
+  }
+}
+
+.columnName {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+
+  .typeIcon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  .name {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+}
+
+.dataType {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+
+  .type {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  .length {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+}
+
+.nullable {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  font-size: 12px;
+  font-weight: 500;
+
+  &.yes {
+    color: var(--success);
+  }
+
+  &.no {
+    color: var(--error);
+  }
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.default {
+  code {
+    background: var(--bg-tertiary);
+    padding: 2px 4px;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--info);
+  }
+
+  .none {
+    color: var(--text-muted);
+    font-style: italic;
+    font-size: 12px;
+  }
+}
+
+.constraints {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  flex-wrap: wrap;
+}
+
+.constraint {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 6px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-sm);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.loadingState,
+.errorState {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+
+  svg {
+    margin-bottom: var(--spacing-lg);
+    opacity: 0.5;
+  }
+
+  h3 {
+    margin: 0 0 var(--spacing-sm);
+    color: var(--text-secondary);
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+    font-size: 14px;
+    text-align: center;
+  }
+}
+
+.spinner {
+  width: 48px;
+  height: 48px;
+  border: 3px solid var(--bg-hover);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-bottom: var(--spacing-lg);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

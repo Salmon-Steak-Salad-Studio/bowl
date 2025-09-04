@@ -1,6 +1,5 @@
 import React from 'react';
 import { useStatusStore } from '../../stores/statusStore';
-import ThemeSwitcher from '../ThemeSwitcher/ThemeSwitcher';
 import styles from './StatusBar.module.scss';
 
 const StatusBar: React.FC = () => {

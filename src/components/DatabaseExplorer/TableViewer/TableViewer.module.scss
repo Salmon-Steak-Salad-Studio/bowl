@@ -5,7 +5,7 @@
 }
 
 .header {
-  padding: var(--spacing-xs) var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-lg);
   border-bottom: 1px solid var(--border-primary);
   display: flex;
   align-items: center;
@@ -17,6 +17,17 @@
     font-size: 20px;
     font-weight: 600;
   }
+}
+
+.tabs {
+  border-bottom: 1px solid var(--border-primary);
+}
+
+.tabContent {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .actions {
