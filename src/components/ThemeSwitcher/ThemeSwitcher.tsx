@@ -5,7 +5,7 @@ import styles from './ThemeSwitcher.module.scss';
 const ThemeSwitcher: React.FC = () => {
   const { theme, setTheme } = useThemeStore();
 
-  const themes: ThemeMode[] = ['slack-dark', 'slack-light', 'dark', 'light'];
+  const themes: ThemeMode[] = ['modern-dark', 'modern-light', 'dark', 'light'];
   
   const toggleTheme = () => {
     const currentIndex = themes.indexOf(theme);
@@ -15,9 +15,9 @@ const ThemeSwitcher: React.FC = () => {
 
   const getThemeIcon = () => {
     switch (theme) {
-      case 'slack-dark':
+      case 'modern-dark':
         return '🌙';
-      case 'slack-light':
+      case 'modern-light':
         return '☀️';
       case 'dark':
         return '🌚';
@@ -30,14 +30,14 @@ const ThemeSwitcher: React.FC = () => {
 
   const getThemeLabel = () => {
     switch (theme) {
-      case 'slack-dark':
-        return 'Slack Dark';
-      case 'slack-light':
-        return 'Slack Light';
+      case 'modern-dark':
+        return 'Modern Dark';
+      case 'modern-light':
+        return 'Modern Light';
       case 'dark':
-        return 'Dark';
+        return 'Classic Dark';
       case 'light':
-        return 'Light';
+        return 'Classic Light';
       default:
         return 'Theme';
     }

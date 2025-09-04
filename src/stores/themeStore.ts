@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-export type ThemeMode = 'light' | 'dark' | 'slack-dark' | 'slack-light';
+export type ThemeMode = 'light' | 'dark' | 'modern-dark' | 'modern-light';
 
 interface ThemeColors {
   // Primary colors
@@ -55,106 +55,106 @@ interface ThemeColors {
 }
 
 const themes: Record<ThemeMode, ThemeColors> = {
-  'slack-dark': {
-    // Primary colors
-    primary: '#1d9bd1',
-    primaryHover: '#1a8fc2',
-    primaryActive: '#1681b0',
+  'modern-dark': {
+    // Primary colors - GitKraken inspired teal/cyan
+    primary: '#00d4aa',
+    primaryHover: '#00b394',
+    primaryActive: '#009c81',
     
-    // Background colors
-    bgPrimary: '#1a1d21',
-    bgSecondary: '#222529',
-    bgTertiary: '#2c2f33',
-    bgTitlebar: '#0e0d10',
-    bgHover: 'rgba(255, 255, 255, 0.04)',
-    bgActive: 'rgba(255, 255, 255, 0.08)',
+    // Background colors - Deep dark with subtle depth
+    bgPrimary: '#0d1117',
+    bgSecondary: '#161b22',
+    bgTertiary: '#1c2128',
+    bgTitlebar: '#010409',
+    bgHover: 'rgba(110, 118, 129, 0.1)',
+    bgActive: 'rgba(110, 118, 129, 0.2)',
     
-    // Text colors
-    textPrimary: '#d1d2d3',
-    textSecondary: '#ababad',
-    textTertiary: '#868688',
-    textMuted: '#616061',
+    // Text colors - High contrast for readability
+    textPrimary: '#e6edf3',
+    textSecondary: '#8b949e',
+    textTertiary: '#6e7681',
+    textMuted: '#484f58',
     
-    // Border colors
-    borderPrimary: 'rgba(255, 255, 255, 0.08)',
-    borderSecondary: 'rgba(255, 255, 255, 0.04)',
-    borderFocus: '#1d9bd1',
+    // Border colors - Subtle boundaries
+    borderPrimary: 'rgba(48, 54, 61, 0.6)',
+    borderSecondary: 'rgba(48, 54, 61, 0.3)',
+    borderFocus: '#00d4aa',
     
-    // Status colors
-    success: '#2ea664',
-    warning: '#de9e31',
-    error: '#e01e5a',
-    info: '#1d9bd1',
+    // Status colors - Vibrant and clear
+    success: '#3fb950',
+    warning: '#d29922',
+    error: '#f85149',
+    info: '#58a6ff',
     
     // Accent colors
-    accent: '#e01e5a',
-    accentHover: '#c9184a',
-    mention: '#ecb22e',
-    link: '#1d9bd1',
+    accent: '#bc6ff1',
+    accentHover: '#a254db',
+    mention: '#f0c674',
+    link: '#58a6ff',
     
     // Special colors
-    sidebar: '#19171d',
-    sidebarHover: 'rgba(255, 255, 255, 0.04)',
-    sidebarActive: '#1164a3',
-    sidebarText: '#bcabbc',
-    sidebarTextActive: '#ffffff',
+    sidebar: '#010409',
+    sidebarHover: 'rgba(110, 118, 129, 0.1)',
+    sidebarActive: '#00d4aa',
+    sidebarText: '#8b949e',
+    sidebarTextActive: '#e6edf3',
     
     // Table specific
-    tableHeader: '#222529',
-    tableRowHover: 'rgba(255, 255, 255, 0.04)',
-    editedCell: 'rgba(222, 158, 49, 0.15)',
-    newRow: 'rgba(46, 166, 100, 0.15)',
+    tableHeader: '#161b22',
+    tableRowHover: 'rgba(110, 118, 129, 0.1)',
+    editedCell: 'rgba(210, 153, 34, 0.2)',
+    newRow: 'rgba(63, 185, 80, 0.2)',
   },
   
-  'slack-light': {
-    // Primary colors
-    primary: '#1264a3',
-    primaryHover: '#0d5d9e',
-    primaryActive: '#0a4f87',
+  'modern-light': {
+    // Primary colors - GitKraken teal for light theme
+    primary: '#00b48a',
+    primaryHover: '#009c77',
+    primaryActive: '#008566',
     
-    // Background colors
+    // Background colors - Clean whites
     bgPrimary: '#ffffff',
-    bgSecondary: '#f8f8f8',
-    bgTertiary: '#f1f1f1',
-    bgTitlebar: '#350d36',
+    bgSecondary: '#f6f8fa',
+    bgTertiary: '#f0f2f5',
+    bgTitlebar: '#ffffff',
     bgHover: 'rgba(0, 0, 0, 0.04)',
     bgActive: 'rgba(0, 0, 0, 0.08)',
     
-    // Text colors
-    textPrimary: '#1d1c1d',
-    textSecondary: '#616061',
-    textTertiary: '#868688',
-    textMuted: '#a0a0a2',
+    // Text colors - Dark and readable
+    textPrimary: '#24292f',
+    textSecondary: '#57606a',
+    textTertiary: '#6e7781',
+    textMuted: '#8c959f',
     
-    // Border colors
-    borderPrimary: 'rgba(0, 0, 0, 0.08)',
-    borderSecondary: 'rgba(0, 0, 0, 0.04)',
-    borderFocus: '#1264a3',
+    // Border colors - Light boundaries
+    borderPrimary: 'rgba(31, 35, 40, 0.15)',
+    borderSecondary: 'rgba(31, 35, 40, 0.08)',
+    borderFocus: '#00b48a',
     
-    // Status colors
-    success: '#2ea664',
-    warning: '#de9e31',
-    error: '#e01e5a',
-    info: '#1264a3',
+    // Status colors - Bright and friendly
+    success: '#1a7f37',
+    warning: '#bf8700',
+    error: '#cf222e',
+    info: '#0969da',
     
     // Accent colors
-    accent: '#e01e5a',
-    accentHover: '#c9184a',
-    mention: '#ecb22e',
-    link: '#1264a3',
+    accent: '#8250df',
+    accentHover: '#6639ba',
+    mention: '#bf8700',
+    link: '#0969da',
     
     // Special colors
-    sidebar: '#4a154b',
-    sidebarHover: 'rgba(255, 255, 255, 0.1)',
-    sidebarActive: 'rgba(255, 255, 255, 0.2)',
-    sidebarText: '#ffffff',
-    sidebarTextActive: '#ffffff',
+    sidebar: '#f6f8fa',
+    sidebarHover: 'rgba(0, 0, 0, 0.04)',
+    sidebarActive: '#00b48a',
+    sidebarText: '#57606a',
+    sidebarTextActive: '#24292f',
     
     // Table specific
-    tableHeader: '#f8f8f8',
+    tableHeader: '#f6f8fa',
     tableRowHover: 'rgba(0, 0, 0, 0.04)',
-    editedCell: 'rgba(222, 158, 49, 0.2)',
-    newRow: 'rgba(46, 166, 100, 0.2)',
+    editedCell: 'rgba(191, 135, 0, 0.2)',
+    newRow: 'rgba(26, 127, 55, 0.2)',
   },
   
   'dark': {
@@ -269,8 +269,8 @@ interface ThemeState {
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set) => ({
-      theme: 'slack-dark',
-      colors: themes['slack-dark'],
+      theme: 'modern-dark',
+      colors: themes['modern-dark'],
       setTheme: (theme) => set({ 
         theme, 
         colors: themes[theme] 
@@ -300,7 +300,7 @@ export const useTheme = () => {
     theme,
     colors,
     setTheme,
-    isSlackTheme: theme.startsWith('slack'),
+    isModernTheme: theme.startsWith('modern'),
     isDarkTheme: theme.includes('dark'),
   };
 };

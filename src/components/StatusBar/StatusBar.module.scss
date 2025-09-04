@@ -11,7 +11,12 @@
   justify-content: space-between;
   padding: 0 var(--spacing-md);
   z-index: 1000;
-  transition: border-color var(--transition-fast);
+  transition: all var(--transition-fast);
+  backdrop-filter: blur(10px);
+  background: linear-gradient(90deg, 
+    var(--bg-secondary) 0%, 
+    rgba(var(--bg-secondary), 0.98) 50%, 
+    var(--bg-secondary) 100%);
   
   &.success {
     border-top-color: var(--success);
