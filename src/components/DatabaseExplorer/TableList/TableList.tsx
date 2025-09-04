@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import styles from './TableList.module.scss';
+import { Tabs, Tab } from '../../common/Tabs';
 
 interface Table {
   name: string;
@@ -24,45 +25,90 @@ interface SchemaGroup {
 const TableList: React.FC<TableListProps> = ({ tables, selectedTable, onTableSelect }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [schemaGroups, setSchemaGroups] = useState<SchemaGroup[]>([]);
+  const [systemSchemaGroups, setSystemSchemaGroups] = useState<SchemaGroup[]>([]);
+  const [activeTab, setActiveTab] = useState<string>('tables');
 
   useEffect(() => {
+    // System schemas for PostgreSQL
+    const systemSchemas = ['pg_catalog', 'information_schema', 'pg_toast', 'pg_temp_1', 'pg_toast_temp_1'];
+
     // Group tables by schema
-    const groups: { [key: string]: Table[] } = {};
+    const regularGroups: { [key: string]: Table[] } = {};
+    const systemGroups: { [key: string]: Table[] } = {};
+
     tables.forEach(table => {
       const schema = table.schema || 'public';
-      if (!groups[schema]) {
-        groups[schema] = [];
+
+      // Separate system schemas from regular schemas
+      if (systemSchemas.includes(schema)) {
+        if (!systemGroups[schema]) {
+          systemGroups[schema] = [];
+        }
+        systemGroups[schema].push(table);
+      } else {
+        if (!regularGroups[schema]) {
+          regularGroups[schema] = [];
+        }
+        regularGroups[schema].push(table);
       }
-      groups[schema].push(table);
     });
 
-    // Sort schemas with 'public' first
-    const sortedSchemas = Object.entries(groups).sort((a, b) => {
+    // Sort regular schemas with 'public' first
+    const sortedRegularSchemas = Object.entries(regularGroups).sort((a, b) => {
       if (a[0] === 'public') return -1;
       if (b[0] === 'public') return 1;
       return a[0].localeCompare(b[0]);
     });
 
-    const groupedSchemas = sortedSchemas.map(([schema, tables]) => ({
+    const groupedRegularSchemas = sortedRegularSchemas.map(([schema, tables]) => ({
       schema,
       tables,
       isExpanded: schema === 'public' // Only public schema expanded by default
     }));
 
-    setSchemaGroups(groupedSchemas);
+    // Sort system schemas
+    const sortedSystemSchemas = Object.entries(systemGroups).sort((a, b) => {
+      // pg_catalog and information_schema first
+      if (a[0] === 'pg_catalog') return -1;
+      if (b[0] === 'pg_catalog') return 1;
+      if (a[0] === 'information_schema') return -1;
+      if (b[0] === 'information_schema') return 1;
+      return a[0].localeCompare(b[0]);
+    });
+
+    const groupedSystemSchemas = sortedSystemSchemas.map(([schema, tables]) => ({
+      schema,
+      tables,
+      isExpanded: false // System schemas collapsed by default
+    }));
+
+    setSchemaGroups(groupedRegularSchemas);
+    setSystemSchemaGroups(groupedSystemSchemas);
   }, [tables]);
 
-  const toggleSchema = (schemaName: string) => {
-    setSchemaGroups(prev =>
-      prev.map(group =>
-        group.schema === schemaName
-          ? { ...group, isExpanded: !group.isExpanded }
-          : group
-      )
-    );
+  const toggleSchema = (schemaName: string, isSystem: boolean = false) => {
+    if (isSystem) {
+      setSystemSchemaGroups(prev =>
+        prev.map(group =>
+          group.schema === schemaName
+            ? { ...group, isExpanded: !group.isExpanded }
+            : group
+        )
+      );
+    } else {
+      setSchemaGroups(prev =>
+        prev.map(group =>
+          group.schema === schemaName
+            ? { ...group, isExpanded: !group.isExpanded }
+            : group
+        )
+      );
+    }
   };
 
-  const filteredSchemaGroups = schemaGroups.map(group => ({
+  const currentGroups = activeTab === 'tables' ? schemaGroups : systemSchemaGroups;
+
+  const filteredSchemaGroups = currentGroups.map(group => ({
     ...group,
     tables: group.tables.filter(table =>
       table.name.toLowerCase().includes(searchQuery.toLowerCase())
@@ -71,22 +117,40 @@ const TableList: React.FC<TableListProps> = ({ tables, selectedTable, onTableSel
 
   const totalTableCount = filteredSchemaGroups.reduce((acc, g) => acc + g.tables.length, 0);
 
+  const tabs: Tab[] = [
+    {
+      id: 'tables',
+      label: 'Tables',
+      icon: (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="1.5" />
+          <line x1="3" y1="9" x2="21" y2="9" stroke="currentColor" strokeWidth="1.5" />
+          <line x1="9" y1="9" x2="9" y2="21" stroke="currentColor" strokeWidth="1.5" />
+        </svg>
+      ),
+    },
+    {
+      id: 'system',
+      label: 'System',
+      icon: (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z" stroke="currentColor" strokeWidth="1.5" fill="none" />
+          <path d="M12 8v4m0 4h.01" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      ),
+      disabled: systemSchemaGroups.length === 0,
+    },
+  ];
+
   return (
     <div className={styles.tableList}>
-      {/* <div className={styles.header}>
-        <h3>Tables</h3>
-        <span className={styles.tableCount}>{totalTableCount}</span>
-      </div> */}
-
-      {/* <div className={styles.searchBox}>
-        <input
-          type="text"
-          placeholder="Search tables..."
-          className={styles.searchInput}
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+      <div className={styles.tabContainer}>
+        <Tabs
+          tabs={tabs}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
         />
-      </div> */}
+      </div>
 
       <div className={styles.tables}>
         {filteredSchemaGroups.length === 0 ? (
@@ -98,7 +162,7 @@ const TableList: React.FC<TableListProps> = ({ tables, selectedTable, onTableSel
             <div key={group.schema} className={styles.schemaGroup}>
               <div
                 className={styles.schemaHeader}
-                onClick={() => toggleSchema(group.schema)}
+                onClick={() => toggleSchema(group.schema, activeTab === 'system')}
               >
                 <div className={styles.expandIcon}>
                   <svg
@@ -164,7 +228,7 @@ const TableList: React.FC<TableListProps> = ({ tables, selectedTable, onTableSel
       <div className={styles.searchBox}>
         <input
           type="text"
-          placeholder="Search tables..."
+          placeholder="Search tables"
           className={styles.searchInput}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}

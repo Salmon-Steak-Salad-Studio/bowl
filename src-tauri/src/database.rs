@@ -76,13 +76,14 @@ impl DbPool {
     pub async fn get_tables(&self) -> Result<Vec<TableInfo>, String> {
         match self {
             DbPool::Postgres(pool) => {
+                // Include all schemas, including system schemas
                 let query = r#"
                     SELECT 
                         table_schema as schema,
                         table_name as name,
                         0 as row_count
                     FROM information_schema.tables
-                    WHERE table_schema NOT IN ('pg_catalog', 'information_schema')
+                    WHERE table_type IN ('BASE TABLE', 'VIEW')
                     ORDER BY table_schema, table_name
                 "#;
 
