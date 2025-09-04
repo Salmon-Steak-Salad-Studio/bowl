@@ -18,7 +18,7 @@ const Sidebar: React.FC<SidebarProps> = ({
     <div className={styles.sidebar}>
       <div className={styles.header}>
         <button
-          className={styles.addConnectionBtn}
+          className={styles.connectionTab}
           onClick={onAddConnection}
           title="Add new connection"
         >

@@ -1,15 +1,18 @@
-// import { useState, useEffect } from 'react';
-// import { getCurrentWindow } from '@tauri-apps/api/window';
+import { ReactNode } from 'react';
 import styles from './TitleBar.module.scss';
 
-const TitleBar = () => {
+interface WindowTitleBarProps {
+  title?: string;
+  children?: ReactNode;
+}
+
+const WindowTitleBar = ({ title = '', children }: WindowTitleBarProps) => {
   return (
-    <div className={styles.titlebar}>
-      <div className={styles.dragRegion} data-tauri-drag-region>
-        <span className={styles.appTitle}>Bowl</span>
-      </div>
+    <div className={styles.titlebar} data-tauri-drag-region>
+      {title && <span className={styles.appTitle}>{title}</span>}
+      {children && <div className={styles.titlebarContent} data-tauri-drag-region>{children}</div>}
     </div>
   );
 };
 
-export default TitleBar;
+export default WindowTitleBar;

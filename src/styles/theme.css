@@ -3,47 +3,48 @@
   --primary: #1d9bd1;
   --primary-hover: #1a8fc2;
   --primary-active: #1681b0;
-  
+
   --bg-primary: #1a1d21;
   --bg-secondary: #222529;
   --bg-tertiary: #2c2f33;
+  --bg-titlebar: #1a1d21;
   --bg-hover: rgba(255, 255, 255, 0.04);
   --bg-active: rgba(255, 255, 255, 0.08);
-  
+
   --text-primary: #d1d2d3;
   --text-secondary: #ababad;
   --text-tertiary: #868688;
   --text-muted: #616061;
-  
+
   --border-primary: rgba(255, 255, 255, 0.08);
   --border-secondary: rgba(255, 255, 255, 0.04);
   --border-focus: #1d9bd1;
-  
+
   --success: #2ea664;
   --warning: #de9e31;
   --error: #e01e5a;
   --info: #1d9bd1;
-  
+
   --accent: #e01e5a;
   --accent-hover: #c9184a;
   --mention: #ecb22e;
   --link: #1d9bd1;
-  
+
   --sidebar: #19171d;
   --sidebar-hover: rgba(255, 255, 255, 0.04);
   --sidebar-active: #1164a3;
   --sidebar-text: #bcabbc;
   --sidebar-text-active: #ffffff;
-  
+
   --table-header: #222529;
   --table-row-hover: rgba(255, 255, 255, 0.04);
   --edited-cell: rgba(222, 158, 49, 0.15);
   --new-row: rgba(46, 166, 100, 0.15);
-  
+
   /* Typography */
   --font-primary: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
   --font-mono: 'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', monospace;
-  
+
   /* Spacing */
   --spacing-xs: 4px;
   --spacing-sm: 8px;
@@ -51,21 +52,22 @@
   --spacing-lg: 16px;
   --spacing-xl: 20px;
   --spacing-2xl: 24px;
-  
+
   /* Layout */
-  --titlebar-height: 48px;
-  
+  --titlebar-height: 36px;
+  --sidebar-width: 60px;
+
   /* Border radius */
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
   --radius-xl: 12px;
-  
+
   /* Shadows */
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.12);
   --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.16);
   --shadow-lg: 0 10px 20px rgba(0, 0, 0, 0.19);
-  
+
   /* Transitions */
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-normal: 250ms cubic-bezier(0.4, 0, 0.2, 1);

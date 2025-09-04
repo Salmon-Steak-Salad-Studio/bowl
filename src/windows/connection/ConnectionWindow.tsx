@@ -4,7 +4,7 @@ import { parseDatabaseUrl, buildDatabaseUrl } from '../../utils/databaseUrlParse
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { emit, once } from '@tauri-apps/api/event';
 import styles from './ConnectionWindow.module.scss';
-import WindowTitleBar from './components/titlebar/TitleBar';
+import WindowTitleBar from '../../components/titlebar/TitleBar';
 
 const ConnectionWindow: React.FC = () => {
   const [formData, setFormData] = useState<ConnectionFormData>({

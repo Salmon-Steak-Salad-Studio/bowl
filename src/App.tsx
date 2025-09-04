@@ -1,16 +1,17 @@
 import { useState, useEffect } from "react";
-import { platform } from "@tauri-apps/plugin-os";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import Sidebar from "./components/sidebar/Sidebar";
 import DatabaseExplorer from "./components/DatabaseExplorer/DatabaseExplorer";
 import StatusBar from "./components/StatusBar/StatusBar";
+import CommandMenu from "./components/CommandMenu/CommandMenu";
 import { DatabaseConnection, ConnectionFormData } from "./types/database";
 import { useStatus } from "./stores/statusStore";
 import { useThemeStore, applyTheme } from "./stores/themeStore";
 import styles from "./App.module.scss";
-import WindowTitleBar from "./windows/connection/components/titlebar/TitleBar";
+import WindowTitleBar from "./components/titlebar/TitleBar";
 import "./styles/theme.css";
+import ThemeSwitcher from "./components/ThemeSwitcher/ThemeSwitcher";
 
 function App() {
   const [connections, setConnections] = useState<DatabaseConnection[]>([]);
@@ -18,20 +19,12 @@ function App() {
   const status = useStatus();
   const { colors } = useThemeStore();
 
-
   useEffect(() => {
     // Apply theme on mount and when it changes
     applyTheme(colors);
   }, [colors]);
 
   useEffect(() => {
-    // Set platform data attribute for platform-specific styling
-    const setPlatform = async () => {
-      const currentPlatform = await platform();
-      document.body.setAttribute('data-platform', currentPlatform);
-    };
-    setPlatform();
-
     // Load saved connections from localStorage
     const savedConnections = localStorage.getItem('dbConnections');
     if (savedConnections) {
@@ -95,7 +88,10 @@ function App() {
 
   return (
     <>
-      <WindowTitleBar title="Bowl" />
+      <WindowTitleBar title="">
+        <CommandMenu />
+        <ThemeSwitcher />
+      </WindowTitleBar>
       <Sidebar
         connections={connections}
         activeConnectionId={activeConnectionId}
@@ -107,13 +103,14 @@ function App() {
       {/* <TitleBar /> */}
       <main className={styles.container}>
         {activeConnection ? (
-          <DatabaseExplorer 
+          <DatabaseExplorer
             connection={activeConnection}
           />
         ) : (
           <div className={styles.emptyState}>
-            <h1>Welcome to SQL Explorer</h1>
+            <h1>Welcome to Bowl</h1>
             <p>Click the + button in the sidebar to add your first database connection</p>
+            <p style={{ marginTop: '8px', fontSize: '14px', color: 'var(--text-tertiary)' }}>Press ⌘K to open the command palette</p>
             <div className={styles.features}>
               <div className={styles.feature}>
                 <span className={styles.featureIcon}>🔗</span>

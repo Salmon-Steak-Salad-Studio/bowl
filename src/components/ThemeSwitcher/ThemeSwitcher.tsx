@@ -6,7 +6,7 @@ const ThemeSwitcher: React.FC = () => {
   const { theme, setTheme } = useThemeStore();
 
   const themes: ThemeMode[] = ['modern-dark', 'modern-light', 'dark', 'light'];
-  
+
   const toggleTheme = () => {
     const currentIndex = themes.indexOf(theme);
     const nextIndex = (currentIndex + 1) % themes.length;
@@ -51,7 +51,7 @@ const ThemeSwitcher: React.FC = () => {
       title={`Current: ${getThemeLabel()} (Click to toggle)`}
     >
       <span className={styles.icon}>{getThemeIcon()}</span>
-      <span className={styles.label}>{getThemeLabel()}</span>
+      {/* <span className={styles.label}>{getThemeLabel()}</span> */}
     </button>
   );
 };

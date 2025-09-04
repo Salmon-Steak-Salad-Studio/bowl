@@ -4,12 +4,13 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: #2b2d31;
+  background: var(--bg-primary);
   display: flex;
   flex-direction: column;
-  color: #dbdee1;
+  color: var(--text-primary);
   overflow: hidden;
-  padding: var(--titlebar-height) 20px var(--titlebar-height) 20px;
+  padding: var(--titlebar-height) var(--spacing-xl) var(--spacing-xl) var(--spacing-xl);
+  font-family: var(--font-primary);
 
   // Prevent scroll completely
   overscroll-behavior: none;
@@ -19,61 +20,71 @@
 .form {
   flex: 1;
   width: 100%;
-
-  // background-color: #4752c4;
+  max-width: 600px;
+  margin: 0 auto;
 }
 
 .formGroup {
-  margin-bottom: 16px;
+  margin-bottom: var(--spacing-lg);
 
   label {
     display: block;
-    margin-bottom: 8px;
-    color: #b5bac1;
+    margin-bottom: var(--spacing-sm);
+    color: var(--text-secondary);
     font-size: 14px;
     font-weight: 500;
+    font-family: var(--font-primary);
   }
 
   input,
   select {
     width: 100%;
-    padding: 10px 12px;
-    background: #1e1f22;
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 6px;
-    color: #dbdee1;
+    padding: var(--spacing-sm) var(--spacing-md);
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
     font-size: 14px;
-    transition: all 0.2s ease;
+    font-family: var(--font-primary);
+    transition: all var(--transition-fast);
     box-sizing: border-box;
 
     &:focus {
       outline: none;
-      border-color: #5865f2;
-      background: #232428;
+      border-color: var(--border-focus);
+      background: var(--bg-secondary);
+      box-shadow: 0 0 0 1px var(--border-focus);
+    }
+
+    &:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: var(--border-secondary);
     }
 
     &:disabled {
       opacity: 0.5;
       cursor: not-allowed;
+      background: var(--bg-secondary);
     }
   }
 
   small {
     display: block;
-    margin-top: 4px;
-    color: #949ba4;
+    margin-top: var(--spacing-xs);
+    color: var(--text-tertiary);
     font-size: 12px;
+    font-family: var(--font-primary);
   }
 }
 
 .urlInput {
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 13px !important;
 }
 
 .separator {
   text-align: center;
-  margin: 24px 0;
+  margin: var(--spacing-2xl) 0;
   position: relative;
 
   &::before {
@@ -83,60 +94,63 @@
     top: 50%;
     width: 100%;
     height: 1px;
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--border-primary);
   }
 
   span {
-    background: #2b2d31;
-    padding: 0 16px;
-    color: #949ba4;
+    background: var(--bg-primary);
+    padding: 0 var(--spacing-lg);
+    color: var(--text-tertiary);
     font-size: 12px;
+    font-family: var(--font-primary);
     position: relative;
     text-transform: uppercase;
     letter-spacing: 1px;
+    font-weight: 500;
   }
 }
 
 .formRow {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 16px;
-  margin-bottom: 16px;
+  gap: var(--spacing-lg);
+  margin-bottom: var(--spacing-lg);
 }
 
 .checkboxGroup {
-
   label {
     display: flex;
     align-items: center;
     margin-bottom: 0;
     cursor: pointer;
+    font-family: var(--font-primary);
   }
 
   input[type="checkbox"] {
     width: auto;
-    margin-right: 8px;
+    margin-right: var(--spacing-sm);
     cursor: pointer;
+    accent-color: var(--primary);
   }
 }
 
 .testResult {
-  padding: 12px;
-  border-radius: 6px;
-  // margin: 16px 0;
+  padding: var(--spacing-md);
+  border-radius: var(--radius-md);
   font-size: 14px;
-  animation: slideIn 0.3s ease;
+  font-family: var(--font-primary);
+  animation: slideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
   &.success {
-    background: rgba(67, 181, 129, 0.1);
-    border: 1px solid rgba(67, 181, 129, 0.3);
-    color: #43b581;
+    background: rgba(46, 166, 100, 0.1);
+    border: 1px solid var(--success);
+    color: var(--success);
   }
 
   &.error {
-    background: rgba(237, 66, 69, 0.1);
-    border: 1px solid rgba(237, 66, 69, 0.3);
-    color: #ed4245;
+    background: rgba(224, 30, 90, 0.1);
+    border: 1px solid var(--error);
+    color: var(--error);
   }
 }
 
@@ -157,35 +171,48 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-top: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  margin-top: 24px;
+  padding-top: var(--spacing-xl);
+  border-top: 1px solid var(--border-primary);
+  margin-top: var(--spacing-2xl);
 }
 
 .actionButtons {
   display: flex;
-  gap: 12px;
+  gap: var(--spacing-md);
 }
 
 .btnTest,
 .btnCancel,
 .btnSave {
-  padding: 10px 20px;
+  padding: var(--spacing-sm) var(--spacing-xl);
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   font-size: 14px;
   font-weight: 500;
+  font-family: var(--font-primary);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all var(--transition-fast);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
 }
 
 .btnTest {
   background: transparent;
-  border: 1px solid #5865f2;
-  color: #5865f2;
+  border: 1px solid var(--primary);
+  color: var(--primary);
 
   &:hover:not(:disabled) {
-    background: rgba(88, 101, 242, 0.1);
+    background: rgba(29, 155, 209, 0.1);
+    border-color: var(--primary-hover);
+    color: var(--primary-hover);
+  }
+
+  &:active:not(:disabled) {
+    background: rgba(29, 155, 209, 0.15);
+    border-color: var(--primary-active);
+    color: var(--primary-active);
   }
 
   &:disabled {
@@ -196,25 +223,40 @@
 
 .btnCancel {
   background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  color: #b5bac1;
+  border: 1px solid var(--border-primary);
+  color: var(--text-secondary);
 
   &:hover {
-    background: rgba(79, 84, 92, 0.32);
-    border-color: rgba(255, 255, 255, 0.12);
+    background: var(--bg-hover);
+    border-color: var(--border-secondary);
+    color: var(--text-primary);
+  }
+
+  &:active {
+    background: var(--bg-active);
   }
 }
 
 .btnSave {
-  background: #5865f2;
+  background: var(--primary);
   color: white;
+  border: 1px solid var(--primary);
 
   &:hover:not(:disabled) {
-    background: #4752c4;
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
+  }
+
+  &:active:not(:disabled) {
+    background: var(--primary-active);
+    border-color: var(--primary-active);
   }
 
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+    background: var(--bg-tertiary);
+    border-color: var(--border-primary);
+    color: var(--text-muted);
   }
 }

@@ -28,7 +28,7 @@
 .container {
   position: fixed;
   top: var(--titlebar-height);
-  left: 72px;
+  left: var(--sidebar-width);
   right: 0;
   bottom: 28px;
 

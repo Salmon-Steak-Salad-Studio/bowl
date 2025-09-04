@@ -1,10 +1,10 @@
 .titlebar {
   position: fixed;
   top: 0;
-  left: 72px;
+  left: 0;
   right: 0;
   height: var(--titlebar-height);
-  background: #2b2d31;
+  background: var(--bg-titlebar);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -13,113 +13,53 @@
   app-region: drag;
   user-select: none;
   -webkit-user-select: none;
-}
-
-.dragRegion {
-  flex: 1;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  padding-left: 16px;
-  -webkit-app-region: drag;
-  app-region: drag;
+  border-bottom: 1px solid var(--border-primary);
+  transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
 .appTitle {
-  color: #b5bac1;
+  color: var(--text-secondary);
   font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.3px;
   pointer-events: none;
+
+  [data-platform="macos"] {
+    padding-left: 80px;
+  }
 }
 
-.controls {
-  display: flex;
-  align-items: center;
-  padding-right: 8px;
-  gap: 4px;
-  -webkit-app-region: no-drag;
-  app-region: no-drag;
-}
-
-.button {
-  width: 32px;
-  height: 32px;
-  border: none;
-  background: transparent;
-  color: #949ba4;
-  cursor: pointer;
-  border-radius: 4px;
+.titlebarContent {
+  height: calc(var(--titlebar-height) - 9px);
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
-  -webkit-app-region: no-drag;
-  app-region: no-drag;
+  padding: 0 var(--spacing-lg);
 
-  &:hover {
-    background: rgba(79, 84, 92, 0.32);
-    color: #dbdee1;
-  }
-
-  &.close:hover {
-    background: #ed4245;
-    color: white;
-  }
-
-  svg {
-    display: block;
-    pointer-events: none;
-  }
+  gap: var(--spacing-sm);
 }
 
-// Light theme
-@media (prefers-color-scheme: light) {
-  .titlebar {
-    background: #f2f3f5;
-  }
-
-  .appTitle {
-    color: #57585e;
-  }
-
-  .button {
-    color: #57585e;
-
-    &:hover {
-      background: rgba(79, 84, 92, 0.16);
-      color: #313338;
-    }
-
-    &.close:hover {
-      background: #ed4245;
-      color: white;
-    }
-  }
+[data-platform="macos"] .appTitle {
+  padding-left: 80px;
 }
 
-// macOS specific styles
-:global(body[data-platform="darwin"]) {
-  .titlebar {
-    padding-left: 78px;
-  }
+// body[data-platform="macos"] .appTitle {
+//   padding-left: 80px;
+// }
 
-  .controls {
-    display: none;
-  }
-}
 
 // Windows specific styles
-:global(body[data-platform="win32"]),
-:global(body[data-platform="windows"]) {
-  .button {
-    width: 46px;
-    height: 32px;
-    border-radius: 0;
-  }
+// :global(body[data-platform="win32"]),
+// :global(body[data-platform="windows"]) {
+//   .button {
+//     width: 46px;
+//     height: 32px;
+//     border-radius: 0;
+//   }
 
-  .controls {
-    padding-right: 0;
-    gap: 0;
-  }
-}
+//   .controls {
+//     padding-right: 0;
+//     gap: 0;
+//   }
+// }

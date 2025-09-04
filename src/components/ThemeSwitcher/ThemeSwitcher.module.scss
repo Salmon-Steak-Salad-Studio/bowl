@@ -1,4 +1,8 @@
 .themeToggle {
+  aspect-ratio: 1/1;
+  width: calc(var(--titlebar-height) - 9px);
+  height: calc(var(--titlebar-height) - 9px);
+
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
@@ -11,7 +15,7 @@
   font-weight: 500;
   cursor: pointer;
   transition: all var(--transition-fast);
-  min-width: 120px;
+  // min-width: 120px;
   position: relative;
   overflow: hidden;
 
@@ -31,7 +35,7 @@
     border-color: var(--primary);
     transform: translateY(-1px);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-    
+
     &::before {
       left: 100%;
     }
@@ -44,10 +48,14 @@
 }
 
 .icon {
-  font-size: 16px;
-  line-height: 1;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  // font-size: 16px;
+  // line-height: 1;
   transition: transform var(--transition-fast);
-  
+
   .themeToggle:hover & {
     transform: rotate(15deg);
   }

@@ -1,17 +1,18 @@
 .sidebar {
   position: fixed;
   left: 0;
-  top: 0;
+  top: var(--titlebar-height);
   bottom: 28px; // Account for status bar
-  width: 72px;
-  background: var(--bg-sidebar);
+  width: var(--sidebar-width);
+  // background: var(--bg-sidebar);
+  background: var(--bg-titlebar);
   display: flex;
   flex-direction: column;
   z-index: 100;
   border-right: 1px solid var(--border-primary);
   transition: background var(--transition-fast), border-color var(--transition-fast);
   backdrop-filter: blur(10px);
-  background: linear-gradient(180deg, var(--bg-sidebar) 0%, rgba(var(--bg-sidebar), 0.95) 100%);
+  // background: linear-gradient(180deg, var(--bg-titlebar) 0%, rgba(var(--bg-titlebar), 0.95) 100%);
 }
 
 .header {
@@ -19,35 +20,41 @@
   align-items: center;
   justify-content: center;
   padding: var(--spacing-md);
-  margin-top: var(--titlebar-height);
+  // margin-top: var(--titlebar-height);
   border-bottom: 1px solid var(--border-primary);
+
 }
 
-.addConnectionBtn {
-  width: 48px;
-  height: 48px;
-  border: 2px dashed var(--primary);
-  background: transparent;
-  color: var(--primary);
-  cursor: pointer;
-  border-radius: var(--radius-lg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all var(--transition-fast);
-  font-size: 24px;
-  font-weight: 300;
+// .addConnectionBtn {
+//   aspect-ratio: 1/1;
+//   width: calc(var(--sidebar-width) - 16px);
+//   height: calc(var(--sidebar-width) - 16px);
 
-  &:hover {
-    background: var(--primary-bg);
-    border-color: var(--primary-hover);
-    transform: scale(1.05);
-  }
+//   padding: 0;
 
-  &:active {
-    transform: scale(0.95);
-  }
-}
+//   box-sizing: border-box;
+//   border: 2px dashed var(--primary);
+//   background: transparent;
+//   color: var(--primary);
+//   cursor: pointer;
+//   border-radius: var(--radius-lg);
+//   display: flex;
+//   align-items: center;
+//   justify-content: center;
+//   transition: all var(--transition-fast);
+//   font-size: 24px;
+//   font-weight: 300;
+
+//   &:hover {
+//     background: var(--primary-bg);
+//     border-color: var(--primary-hover);
+//     transform: scale(1.05);
+//   }
+
+//   &:active {
+//     transform: scale(0.95);
+//   }
+// }
 
 .btnIcon {
   display: flex;
@@ -84,8 +91,14 @@
 }
 
 .connectionTab {
-  width: 48px;
-  height: 48px;
+  aspect-ratio: 1/1;
+  width: calc(var(--sidebar-width) - 16px);
+  height: calc(var(--sidebar-width) - 16px);
+
+
+
+  // width: 48px;
+  // height: 48px;
   border: none;
   background: var(--bg-tertiary);
   color: var(--text-secondary);

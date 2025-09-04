@@ -1,11 +1,11 @@
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 use std::collections::HashMap;
 use std::sync::Arc;
-use tauri::{command, Emitter, Manager, State, TitleBarStyle, WebviewUrl, WebviewWindowBuilder};
+use tauri::{command, Manager, State, TitleBarStyle, WebviewUrl, WebviewWindowBuilder};
 use tokio::sync::RwLock;
 
 mod database;
-use database::{DbPool, TableData, TableInfo, TableUpdate, TableInsert};
+use database::{DbPool, TableData, TableInfo, TableInsert, TableUpdate};
 
 #[command]
 async fn open_connection_window(app: tauri::AppHandle) -> Result<(), String> {
