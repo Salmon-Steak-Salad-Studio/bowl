@@ -99,8 +99,6 @@ function App() {
         onAddConnection={handleAddConnection}
       />
 
-
-      {/* <TitleBar /> */}
       <main className={styles.container}>
         {activeConnection ? (
           <DatabaseExplorer
@@ -108,30 +106,11 @@ function App() {
           />
         ) : (
           <div className={styles.emptyState}>
-            <h1>Welcome to Bowl</h1>
-            <p>Click the + button in the sidebar to add your first database connection</p>
-            <p style={{ marginTop: '8px', fontSize: '14px', color: 'var(--text-tertiary)' }}>Press ⌘K to open the command palette</p>
-            <div className={styles.features}>
-              <div className={styles.feature}>
-                <span className={styles.featureIcon}>🔗</span>
-                <h3>Multiple Connections</h3>
-                <p>Connect to PostgreSQL, MySQL, SQLite, MongoDB, and Redis</p>
-              </div>
-              <div className={styles.feature}>
-                <span className={styles.featureIcon}>📝</span>
-                <h3>Query Editor</h3>
-                <p>Write and execute queries with syntax highlighting</p>
-              </div>
-              <div className={styles.feature}>
-                <span className={styles.featureIcon}>📊</span>
-                <h3>Data Visualization</h3>
-                <p>View results in tables and charts</p>
-              </div>
-            </div>
+
           </div>
         )}
+        <StatusBar />
       </main>
-      <StatusBar />
     </>
   );
 }
