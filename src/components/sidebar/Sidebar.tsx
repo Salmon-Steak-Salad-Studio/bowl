@@ -1,5 +1,15 @@
-import { DatabaseConnection, DATABASE_ICONS } from '../../types/database';
+import { SiMongodb, SiMysql, SiPostgresql, SiRedis, SiSqlite } from 'react-icons/si';
+import { DatabaseConnection, DatabaseType } from '../../types/database';
 import styles from './Sidebar.module.scss';
+
+
+export const DATABASE_ICONS: Record<DatabaseType, React.ReactNode> = {
+  postgresql: <SiPostgresql size={28} />,
+  mysql: <SiMysql size={28} />,
+  sqlite: <SiSqlite size={28} />,
+  mongodb: <SiMongodb size={28} />,
+  redis: <SiRedis size={28} />
+};
 
 interface SidebarProps {
   connections: DatabaseConnection[];

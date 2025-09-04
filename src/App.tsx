@@ -12,6 +12,8 @@ import styles from "./App.module.scss";
 import WindowTitleBar from "./components/titlebar/TitleBar";
 import "./styles/theme.css";
 import ThemeSwitcher from "./components/ThemeSwitcher/ThemeSwitcher";
+import { TiMediaEject } from "react-icons/ti";
+import Button from "./components/button/Button";
 
 function App() {
   const [connections, setConnections] = useState<DatabaseConnection[]>([]);
@@ -89,6 +91,8 @@ function App() {
   return (
     <>
       <WindowTitleBar title="">
+        <Button icon={<img src={"/src/assets/icon_bowl.png"} alt="Bowl" />} onClick={() => { }} />
+        <Button icon={<TiMediaEject size={20} />} onClick={() => { }} />
         <CommandMenu />
         <ThemeSwitcher />
       </WindowTitleBar>

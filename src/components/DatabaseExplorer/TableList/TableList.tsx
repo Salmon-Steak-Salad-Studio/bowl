@@ -115,7 +115,7 @@ const TableList: React.FC<TableListProps> = ({ tables, selectedTable, onTableSel
     )
   })).filter(group => searchQuery === '' || group.tables.length > 0);
 
-  const totalTableCount = filteredSchemaGroups.reduce((acc, g) => acc + g.tables.length, 0);
+  // const totalTableCount = filteredSchemaGroups.reduce((acc, g) => acc + g.tables.length, 0);
 
   const tabs: Tab[] = [
     {

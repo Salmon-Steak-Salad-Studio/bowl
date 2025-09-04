@@ -1,3 +1,5 @@
+import { SiPostgresql } from "react-icons/si";
+
 export type DatabaseType = 'postgresql' | 'mysql' | 'sqlite' | 'mongodb' | 'redis';
 
 export interface DatabaseConnection {
@@ -27,13 +29,6 @@ export interface ConnectionFormData {
   ssl: boolean;
 }
 
-export const DATABASE_ICONS: Record<DatabaseType, string> = {
-  postgresql: '🐘',
-  mysql: '🐬',
-  sqlite: '💾',
-  mongodb: '🍃',
-  redis: '🔴'
-};
 
 export const DEFAULT_PORTS: Record<DatabaseType, number> = {
   postgresql: 5432,
