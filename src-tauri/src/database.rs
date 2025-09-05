@@ -1020,4 +1020,163 @@ impl DbPool {
             }
         }
     }
+
+    pub async fn get_active_queries(&self) -> Result<Vec<serde_json::Value>, String> {
+        match self {
+            DbPool::Postgres(pool) => {
+                let query = r#"
+                    SELECT 
+                        pid,
+                        usename,
+                        application_name,
+                        state,
+                        query_start,
+                        now() - query_start AS duration,
+                        query
+                    FROM pg_stat_activity 
+                    WHERE state = 'active' 
+                      AND pid != pg_backend_pid()
+                    ORDER BY duration DESC
+                "#;
+
+                let rows = sqlx::query(query)
+                    .fetch_all(pool)
+                    .await
+                    .map_err(|e| e.to_string())?;
+
+                let mut results = Vec::new();
+                for row in &rows {
+                    let mut map = serde_json::Map::new();
+                    map.insert("pid".to_string(), serde_json::json!(row.try_get::<i32, _>("pid").unwrap_or(0)));
+                    map.insert("usename".to_string(), serde_json::json!(row.try_get::<String, _>("usename").unwrap_or_else(|_| "".to_string())));
+                    map.insert("application_name".to_string(), serde_json::json!(row.try_get::<String, _>("application_name").unwrap_or_else(|_| "".to_string())));
+                    map.insert("state".to_string(), serde_json::json!(row.try_get::<String, _>("state").unwrap_or_else(|_| "".to_string())));
+                    map.insert("query_start".to_string(), serde_json::json!(row.try_get::<String, _>("query_start").unwrap_or_else(|_| "".to_string())));
+                    map.insert("duration".to_string(), serde_json::json!(row.try_get::<String, _>("duration").unwrap_or_else(|_| "00:00:00".to_string())));
+                    map.insert("query".to_string(), serde_json::json!(row.try_get::<String, _>("query").unwrap_or_else(|_| "".to_string())));
+                    results.push(serde_json::Value::Object(map));
+                }
+                Ok(results)
+            }
+            _ => Ok(Vec::new()) // Not implemented for other databases yet
+        }
+    }
+
+    pub async fn get_database_stats(&self) -> Result<serde_json::Value, String> {
+        match self {
+            DbPool::Postgres(pool) => {
+                let query = r#"
+                    SELECT 
+                        d.datname,
+                        d.numbackends,
+                        d.xact_commit,
+                        d.xact_rollback,
+                        d.blks_read,
+                        d.blks_hit,
+                        CASE 
+                            WHEN (d.blks_hit + d.blks_read) = 0 THEN 0
+                            ELSE d.blks_hit::float / (d.blks_hit + d.blks_read)
+                        END as cache_hit_ratio,
+                        d.tup_returned,
+                        d.tup_fetched
+                    FROM pg_stat_database d
+                    WHERE d.datname = current_database()
+                "#;
+
+                let row = sqlx::query(query)
+                    .fetch_one(pool)
+                    .await
+                    .map_err(|e| e.to_string())?;
+
+                let mut map = serde_json::Map::new();
+                map.insert("datname".to_string(), serde_json::json!(row.try_get::<String, _>("datname").unwrap_or_else(|_| "".to_string())));
+                map.insert("numbackends".to_string(), serde_json::json!(row.try_get::<i32, _>("numbackends").unwrap_or(0)));
+                map.insert("xact_commit".to_string(), serde_json::json!(row.try_get::<i64, _>("xact_commit").unwrap_or(0)));
+                map.insert("xact_rollback".to_string(), serde_json::json!(row.try_get::<i64, _>("xact_rollback").unwrap_or(0)));
+                map.insert("blks_read".to_string(), serde_json::json!(row.try_get::<i64, _>("blks_read").unwrap_or(0)));
+                map.insert("blks_hit".to_string(), serde_json::json!(row.try_get::<i64, _>("blks_hit").unwrap_or(0)));
+                map.insert("cache_hit_ratio".to_string(), serde_json::json!(row.try_get::<f64, _>("cache_hit_ratio").unwrap_or(0.0)));
+                map.insert("tup_returned".to_string(), serde_json::json!(row.try_get::<i64, _>("tup_returned").unwrap_or(0)));
+                map.insert("tup_fetched".to_string(), serde_json::json!(row.try_get::<i64, _>("tup_fetched").unwrap_or(0)));
+                
+                Ok(serde_json::Value::Object(map))
+            }
+            _ => Ok(serde_json::json!({})) // Not implemented for other databases yet
+        }
+    }
+
+    pub async fn get_table_sizes(&self, limit: i32) -> Result<Vec<serde_json::Value>, String> {
+        match self {
+            DbPool::Postgres(pool) => {
+                let query = format!(r#"
+                    SELECT 
+                        n.nspname as schemaname,
+                        c.relname as tablename,
+                        pg_size_pretty(pg_total_relation_size(c.oid)) as size,
+                        pg_total_relation_size(c.oid) as raw_size
+                    FROM pg_class c
+                    LEFT JOIN pg_namespace n ON n.oid = c.relnamespace
+                    WHERE c.relkind IN ('r', 'm')
+                      AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+                    ORDER BY pg_total_relation_size(c.oid) DESC
+                    LIMIT {}
+                "#, limit);
+
+                let rows = sqlx::query(&query)
+                    .fetch_all(pool)
+                    .await
+                    .map_err(|e| e.to_string())?;
+
+                let mut results = Vec::new();
+                for row in &rows {
+                    let mut map = serde_json::Map::new();
+                    map.insert("schemaname".to_string(), serde_json::json!(row.try_get::<String, _>("schemaname").unwrap_or_else(|_| "".to_string())));
+                    map.insert("tablename".to_string(), serde_json::json!(row.try_get::<String, _>("tablename").unwrap_or_else(|_| "".to_string())));
+                    map.insert("size".to_string(), serde_json::json!(row.try_get::<String, _>("size").unwrap_or_else(|_| "0 bytes".to_string())));
+                    map.insert("raw_size".to_string(), serde_json::json!(row.try_get::<i64, _>("raw_size").unwrap_or(0)));
+                    results.push(serde_json::Value::Object(map));
+                }
+                Ok(results)
+            }
+            _ => Ok(Vec::new()) // Not implemented for other databases yet
+        }
+    }
+
+    pub async fn get_index_usage(&self, limit: i32) -> Result<Vec<serde_json::Value>, String> {
+        match self {
+            DbPool::Postgres(pool) => {
+                let query = format!(r#"
+                    SELECT 
+                        s.schemaname,
+                        s.relname as tablename,
+                        s.indexrelname as indexname,
+                        s.idx_scan,
+                        s.idx_tup_read,
+                        s.idx_tup_fetch
+                    FROM pg_stat_user_indexes s
+                    ORDER BY s.idx_scan DESC
+                    LIMIT {}
+                "#, limit);
+
+                let rows = sqlx::query(&query)
+                    .fetch_all(pool)
+                    .await
+                    .map_err(|e| e.to_string())?;
+
+                let mut results = Vec::new();
+                for row in &rows {
+                    let mut map = serde_json::Map::new();
+                    map.insert("schemaname".to_string(), serde_json::json!(row.try_get::<String, _>("schemaname").unwrap_or_else(|_| "".to_string())));
+                    map.insert("tablename".to_string(), serde_json::json!(row.try_get::<String, _>("tablename").unwrap_or_else(|_| "".to_string())));
+                    map.insert("indexname".to_string(), serde_json::json!(row.try_get::<String, _>("indexname").unwrap_or_else(|_| "".to_string())));
+                    map.insert("idx_scan".to_string(), serde_json::json!(row.try_get::<i64, _>("idx_scan").unwrap_or(0)));
+                    map.insert("idx_tup_read".to_string(), serde_json::json!(row.try_get::<i64, _>("idx_tup_read").unwrap_or(0)));
+                    map.insert("idx_tup_fetch".to_string(), serde_json::json!(row.try_get::<i64, _>("idx_tup_fetch").unwrap_or(0)));
+                    results.push(serde_json::Value::Object(map));
+                }
+                Ok(results)
+            }
+            _ => Ok(Vec::new()) // Not implemented for other databases yet
+        }
+    }
 }

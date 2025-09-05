@@ -157,6 +157,64 @@ async fn insert_table_data(
     }
 }
 
+#[command]
+async fn get_active_queries(
+    connection_id: String,
+    connections: State<'_, DbConnections>,
+) -> Result<Vec<serde_json::Value>, String> {
+    let conns = connections.read().await;
+    
+    if let Some(pool) = conns.get(&connection_id) {
+        pool.get_active_queries().await
+    } else {
+        Err(format!("Connection not found: {}", connection_id))
+    }
+}
+
+#[command]
+async fn get_database_stats(
+    connection_id: String,
+    connections: State<'_, DbConnections>,
+) -> Result<serde_json::Value, String> {
+    let conns = connections.read().await;
+    
+    if let Some(pool) = conns.get(&connection_id) {
+        pool.get_database_stats().await
+    } else {
+        Err(format!("Connection not found: {}", connection_id))
+    }
+}
+
+#[command]
+async fn get_table_sizes(
+    connection_id: String,
+    limit: Option<i32>,
+    connections: State<'_, DbConnections>,
+) -> Result<Vec<serde_json::Value>, String> {
+    let conns = connections.read().await;
+    
+    if let Some(pool) = conns.get(&connection_id) {
+        pool.get_table_sizes(limit.unwrap_or(10)).await
+    } else {
+        Err(format!("Connection not found: {}", connection_id))
+    }
+}
+
+#[command]
+async fn get_index_usage(
+    connection_id: String,
+    limit: Option<i32>,
+    connections: State<'_, DbConnections>,
+) -> Result<Vec<serde_json::Value>, String> {
+    let conns = connections.read().await;
+    
+    if let Some(pool) = conns.get(&connection_id) {
+        pool.get_index_usage(limit.unwrap_or(10)).await
+    } else {
+        Err(format!("Connection not found: {}", connection_id))
+    }
+}
+
 // GOAT
 // https://github.com/tauri-apps/tauri/issues/4316
 pub fn run() {
@@ -173,7 +231,11 @@ pub fn run() {
             get_table_data,
             get_table_schema,
             update_table_data,
-            insert_table_data
+            insert_table_data,
+            get_active_queries,
+            get_database_stats,
+            get_table_sizes,
+            get_index_usage
         ])
         .setup(|app| {
             let win_builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())

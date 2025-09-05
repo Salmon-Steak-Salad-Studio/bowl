@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import styles from './TableList.module.scss';
 import { Tabs, Tab } from '../../common/Tabs';
+import { useRightPanelStore } from '../../../stores/rightPanelStore';
 
 interface Table {
   name: string;
@@ -23,6 +24,7 @@ interface SchemaGroup {
 }
 
 const TableList: React.FC<TableListProps> = ({ tables, selectedTable, onTableSelect }) => {
+  const { showDashboard, showTable } = useRightPanelStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [schemaGroups, setSchemaGroups] = useState<SchemaGroup[]>([]);
   const [systemSchemaGroups, setSystemSchemaGroups] = useState<SchemaGroup[]>([]);
@@ -140,6 +142,18 @@ const TableList: React.FC<TableListProps> = ({ tables, selectedTable, onTableSel
       ),
       disabled: systemSchemaGroups.length === 0,
     },
+    {
+      id: 'dashboard',
+      label: 'Dashboard',
+      icon: (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="3" width="8" height="8" rx="1" stroke="currentColor" strokeWidth="1.5" />
+          <rect x="13" y="3" width="8" height="8" rx="1" stroke="currentColor" strokeWidth="1.5" />
+          <rect x="3" y="13" width="8" height="8" rx="1" stroke="currentColor" strokeWidth="1.5" />
+          <rect x="13" y="13" width="8" height="8" rx="1" stroke="currentColor" strokeWidth="1.5" />
+        </svg>
+      ),
+    },
   ];
 
   return (
@@ -148,7 +162,13 @@ const TableList: React.FC<TableListProps> = ({ tables, selectedTable, onTableSel
         <Tabs
           tabs={tabs}
           activeTab={activeTab}
-          onTabChange={setActiveTab}
+          onTabChange={(tabId) => {
+            if (tabId === 'dashboard') {
+              showDashboard();
+            } else {
+              setActiveTab(tabId);
+            }
+          }}
         />
       </div>
 
@@ -200,7 +220,10 @@ const TableList: React.FC<TableListProps> = ({ tables, selectedTable, onTableSel
                       key={`${group.schema}.${table.name}`}
                       className={`${styles.tableItem} ${styles.nestedTable} ${selectedTable === table.name ? styles.selected : ''
                         }`}
-                      onClick={() => onTableSelect(table.name, group.schema === 'public' ? undefined : group.schema)}
+                      onClick={() => {
+                        onTableSelect(table.name, group.schema === 'public' ? undefined : group.schema);
+                        showTable(table.name, group.schema === 'public' ? undefined : group.schema);
+                      }}
                     >
                       <div className={styles.tableIcon}>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none">

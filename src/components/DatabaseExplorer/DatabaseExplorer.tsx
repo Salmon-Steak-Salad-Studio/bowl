@@ -2,9 +2,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import TableList from './TableList/TableList';
 import TableViewer from './TableViewer/TableViewer';
+import Dashboard from '../Dashboard/Dashboard';
 import styles from './DatabaseExplorer.module.scss';
 import { DatabaseConnection, DEFAULT_PORTS } from '../../types/database';
 import { buildDatabaseUrl } from '../../utils/databaseUrlParser';
+import { useRightPanelStore } from '../../stores/rightPanelStore';
 
 interface DatabaseExplorerProps {
   connection: DatabaseConnection;
@@ -35,6 +37,17 @@ const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection }) => {
   const [isDragging, setIsDragging] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const status = useStatus();
+  const { view, selectedTable: panelSelectedTable, selectedSchema: panelSelectedSchema, showTable } = useRightPanelStore();
+
+  // Handle view changes from the store
+  useEffect(() => {
+    if (view === 'table' && panelSelectedTable) {
+      // If switching back to table view, load the selected table data
+      if (panelSelectedTable !== selectedTable || panelSelectedSchema !== selectedSchema) {
+        handleTableSelect(panelSelectedTable, panelSelectedSchema);
+      }
+    }
+  }, [view, panelSelectedTable, panelSelectedSchema]);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -153,6 +166,7 @@ const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection }) => {
     setLoading(true);
     setSelectedTable(tableName);
     setSelectedSchema(schema);
+    showTable(tableName, schema); // Update the store
     const fullTableName = schema ? `${schema}.${tableName}` : tableName;
     status.setInfo(`Loading table ${fullTableName}...`);
     setTableData(null);
@@ -226,14 +240,18 @@ const DatabaseExplorer: React.FC<DatabaseExplorerProps> = ({ connection }) => {
         </div>
 
         <div className={styles.rightPanel} style={{ width: `calc(100% - ${leftPanelWidth}px - 5px)` }}>
-          <TableViewer
-            tableName={selectedTable}
-            tableSchema={selectedSchema}
-            data={tableData}
-            loading={loading}
-            connectionId={connection.id}
-            onRefresh={() => selectedTable && handleTableSelect(selectedTable, selectedSchema)}
-          />
+          {view === 'dashboard' ? (
+            <Dashboard connectionId={connection.id} />
+          ) : (
+            <TableViewer
+              tableName={selectedTable}
+              tableSchema={selectedSchema}
+              data={tableData}
+              loading={loading}
+              connectionId={connection.id}
+              onRefresh={() => selectedTable && handleTableSelect(selectedTable, selectedSchema)}
+            />
+          )}
         </div>
       </div>
     </div>
