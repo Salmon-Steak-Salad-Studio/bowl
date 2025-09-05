@@ -212,7 +212,7 @@ const PostgreSQLLayout: React.FC<DatabaseLayoutProps> = ({ connection, onDisconn
           </span>
         </div>
 
-        <div className={styles.toolbarCenter}>
+        {/* <div className={styles.toolbarCenter}>
           <div className={styles.viewModeSelector}>
             {viewModes.map(mode => (
               <button
@@ -224,7 +224,7 @@ const PostgreSQLLayout: React.FC<DatabaseLayoutProps> = ({ connection, onDisconn
               </button>
             ))}
           </div>
-        </div>
+        </div> */}
 
         <div className={styles.toolbarRight}>
           <Button
