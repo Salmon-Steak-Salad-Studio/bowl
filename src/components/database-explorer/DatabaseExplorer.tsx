@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import TableList from './TableList/TableList';
 import TableViewer from './TableViewer/TableViewer';
-import Dashboard from '../Dashboard/Dashboard';
+import Dashboard from '../dashboard/Dashboard';
 import styles from './DatabaseExplorer.module.scss';
 import { DatabaseConnection, DEFAULT_PORTS } from '../../types/database';
 import { buildDatabaseUrl } from '../../utils/databaseUrlParser';
