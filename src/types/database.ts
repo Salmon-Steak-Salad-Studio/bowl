@@ -1,5 +1,3 @@
-import { SiPostgresql } from "react-icons/si";
-
 export type DatabaseType = 'postgresql' | 'mysql' | 'sqlite' | 'mongodb' | 'redis';
 
 export interface DatabaseConnection {
