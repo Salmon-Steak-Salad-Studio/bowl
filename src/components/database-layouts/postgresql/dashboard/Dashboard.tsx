@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import styles from './Dashboard.module.scss';
-import { useStatus } from '../../stores/statusStore';
+import { useStatus } from '../../../../stores/statusStore';
 import DatabaseStatsWidget, { DatabaseStats } from './widgets/DatabaseStatsWidget';
 import ActiveQueriesWidget, { ActiveQuery } from './widgets/ActiveQueriesWidget';
 import TableSizesWidget, { TableSize } from './widgets/TableSizesWidget';

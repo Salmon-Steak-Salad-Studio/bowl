@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import { ColumnSchema } from '../../../../types/database';
 import styles from './StructureView.module.scss';
+import { ColumnSchema } from '../../../../../../types/database';
 
 interface StructureViewProps {
   tableName: string;

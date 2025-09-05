@@ -1,0 +1,204 @@
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  // padding: 0 var(--spacing-md);
+  gap: var(--spacing-lg);
+
+  .toolbarLeft,
+  .toolbarCenter,
+  .toolbarRight {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+  }
+
+  .sidebarToggle {
+    padding: var(--spacing-xs);
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    transition: all var(--transition-fast);
+
+    &:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+  }
+
+  .connectionInfo {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    color: var(--text-secondary);
+    font-size: 14px;
+
+    svg {
+      color: #336791; // PostgreSQL color
+    }
+  }
+
+  .viewModeSelector {
+    display: flex;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+
+    .viewModeButton {
+      padding: var(--spacing-xs) var(--spacing-md);
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 12px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+
+      &:not(:last-child) {
+        border-right: 1px solid var(--border-primary);
+      }
+
+      &:hover {
+        background: var(--bg-hover);
+        color: var(--text-primary);
+      }
+
+      &.active {
+        background: #336791;
+        color: white;
+      }
+    }
+  }
+
+  .toolButton {
+    padding: var(--spacing-xs);
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    transition: all var(--transition-fast);
+
+    &:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+}
+
+.statusBar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: 0 var(--spacing-md);
+  font-size: 12px;
+  color: var(--text-secondary);
+
+  span {
+    &:first-child {
+      color: #336791;
+      font-weight: 500;
+    }
+  }
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: var(--spacing-lg);
+  color: var(--text-secondary);
+
+  .spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--border-primary);
+    border-top: 3px solid #336791;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+}
+
+.error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: var(--spacing-xl);
+  text-align: center;
+
+  .errorIcon {
+    font-size: 48px;
+    margin-bottom: var(--spacing-lg);
+  }
+
+  .errorMessage {
+    font-size: 18px;
+    color: var(--text-primary);
+    margin-bottom: var(--spacing-sm);
+  }
+
+  .errorDetails {
+    font-size: 14px;
+    color: var(--text-secondary);
+    max-width: 500px;
+  }
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: var(--spacing-xl);
+  text-align: center;
+  color: var(--text-secondary);
+
+  .emptyIcon {
+    font-size: 64px;
+    color: #336791;
+    opacity: 0.3;
+    margin-bottom: var(--spacing-lg);
+  }
+
+  .emptyMessage {
+    font-size: 18px;
+    color: var(--text-primary);
+    margin-bottom: var(--spacing-sm);
+  }
+
+  .emptyHint {
+    font-size: 14px;
+    opacity: 0.7;
+  }
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}

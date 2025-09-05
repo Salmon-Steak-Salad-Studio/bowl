@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import styles from './TableList.module.scss';
-import { Tabs, Tab } from '../../common/Tabs';
-import { useRightPanelStore } from '../../../stores/rightPanelStore';
+import { Tabs, Tab } from '../../../../common/Tabs';
+import { useRightPanelStore } from '../../../../../stores/rightPanelStore';
 
 interface Table {
   name: string;

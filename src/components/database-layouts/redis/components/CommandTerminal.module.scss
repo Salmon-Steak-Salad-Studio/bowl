@@ -1,0 +1,115 @@
+.commandTerminal {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--bg-primary);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-primary);
+  
+  svg {
+    color: #dc382d;
+    width: 20px;
+    height: 20px;
+  }
+  
+  h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+}
+
+.terminal {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--spacing-md);
+  background: #1e1e1e;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: var(--bg-secondary);
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 4px;
+    
+    &:hover {
+      background: var(--scrollbar-hover);
+    }
+  }
+}
+
+.entry {
+  margin-bottom: var(--spacing-md);
+  
+  .command {
+    display: flex;
+    gap: var(--spacing-sm);
+    color: #98c379;
+    margin-bottom: var(--spacing-xs);
+  }
+  
+  .result {
+    color: #abb2bf;
+    padding-left: var(--spacing-xl);
+    white-space: pre-wrap;
+    word-break: break-all;
+    
+    &.error {
+      color: #e06c75;
+    }
+  }
+}
+
+.prompt {
+  color: #dc382d;
+  font-weight: 600;
+}
+
+.executing {
+  color: var(--text-muted);
+  font-style: italic;
+  padding-left: var(--spacing-xl);
+}
+
+.inputContainer {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-primary);
+  
+  .input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    outline: none;
+    
+    &::placeholder {
+      color: var(--text-muted);
+    }
+    
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+}

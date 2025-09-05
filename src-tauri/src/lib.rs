@@ -5,7 +5,7 @@ use tauri::{command, Manager, State, TitleBarStyle, WebviewUrl, WebviewWindowBui
 use tokio::sync::RwLock;
 
 mod database;
-use database::{DbPool, TableData, TableInfo, TableInsert, TableUpdate, ColumnSchema};
+use database::legacy::{DbPool, TableData, TableInfo, TableInsert, TableUpdate, ColumnSchema};
 
 #[command]
 async fn open_connection_window(app: tauri::AppHandle) -> Result<(), String> {
@@ -15,7 +15,7 @@ async fn open_connection_window(app: tauri::AppHandle) -> Result<(), String> {
         return Ok(());
     }
 
-    let window = WebviewWindowBuilder::new(
+    let _window = WebviewWindowBuilder::new(
         &app,
         "connection",
         WebviewUrl::App("windows/connection/connection.html".into()),

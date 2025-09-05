@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import Sidebar from "./components/sidebar/Sidebar";
-import DatabaseExplorer from "./components/database-explorer/DatabaseExplorer";
+import { LayoutFactory } from "./components/database-layouts/LayoutFactory";
 import StatusBar from "./components/status-bar/StatusBar";
 import CommandMenu from "./components/command-menu/CommandMenu";
 import { DatabaseConnection, ConnectionFormData } from "./types/database";
@@ -92,7 +92,7 @@ function App() {
     <>
       <WindowTitleBar title="">
         <Button icon={<img src={"/src/assets/icon_bowl.png"} alt="Bowl" />} onClick={() => { }} />
-        <Button icon={<TiMediaEject size={20} />} onClick={() => { }} />
+        {/* <Button icon={<TiMediaEject size={20} />} onClick={() => { }} /> */}
         <CommandMenu />
         <ThemeSwitcher />
       </WindowTitleBar>
@@ -105,9 +105,10 @@ function App() {
 
       <main className={styles.container}>
         {activeConnection ? (
-          <DatabaseExplorer
-            connection={activeConnection}
-          />
+          LayoutFactory.createLayout({
+            connection: activeConnection,
+            onDisconnect: () => setActiveConnectionId(null)
+          })
         ) : (
           <div className={styles.emptyState}>
 

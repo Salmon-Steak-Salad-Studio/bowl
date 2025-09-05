@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import styles from './TableViewer.module.scss';
-import { Tabs, Tab } from '../../common/Tabs';
 import StructureView from './StructureView';
 import ContentView from './ContentView';
+import { Tab, Tabs } from '../../../../common/Tabs';
 
 interface TableData {
   columns: string[];
@@ -12,7 +12,7 @@ interface TableData {
 interface TableViewerProps {
   tableName: string | null;
   tableSchema?: string;
-  data: TableData | null;
+  data?: TableData | null;
   loading?: boolean;
   connectionId?: string;
   onRefresh?: () => void;

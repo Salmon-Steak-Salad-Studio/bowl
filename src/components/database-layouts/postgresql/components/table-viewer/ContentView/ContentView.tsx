@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import styles from './ContentView.module.scss';
 import { invoke } from '@tauri-apps/api/core';
-import { useStatus } from '../../../../stores/statusStore';
-
+import { useStatus } from '../../../../../../stores/statusStore';
 interface TableData {
   columns: string[];
   rows: any[][];
@@ -10,7 +9,7 @@ interface TableData {
 
 interface ContentViewProps {
   tableName: string;
-  data: TableData | null;
+  data?: TableData | null;
   loading?: boolean;
   connectionId?: string;
   onRefresh?: () => void;
@@ -35,17 +34,49 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
   const [editValue, setEditValue] = useState<string>('');
   const [showPreview, setShowPreview] = useState(false);
   const [previewQueries, setPreviewQueries] = useState<string[]>([]);
+  const [tableData, setTableData] = useState<TableData | null>(data || null);
+  const [isLoading, setIsLoading] = useState(loading || false);
   const inputRef = useRef<HTMLInputElement>(null);
   const status = useStatus();
 
   const DISPLAY_ROWS = 50;
+
+  // Fetch table data if not provided
+  useEffect(() => {
+    const fetchTableData = async () => {
+      if (!data && connectionId && tableName) {
+        setIsLoading(true);
+        try {
+          const result = await invoke<any>('get_table_data', {
+            connectionId: connectionId,
+            tableName: tableName,
+            limit: DISPLAY_ROWS
+          });
+          
+          setTableData({
+            columns: result.columns || [],
+            rows: result.rows || []
+          });
+        } catch (error) {
+          console.error('Failed to fetch table data:', error);
+          status.setError(`Failed to load table data: ${error}`);
+        } finally {
+          setIsLoading(false);
+        }
+      } else if (data) {
+        setTableData(data);
+      }
+    };
+    
+    fetchTableData();
+  }, [connectionId, tableName, data]);
 
   useEffect(() => {
     // Clear edited cells and new rows when table changes
     setEditedCells(new Map());
     setNewRows([]);
     setEditingCell(null);
-  }, [tableName, data]);
+  }, [tableName, tableData]);
 
   useEffect(() => {
     if (editingCell && inputRef.current) {
@@ -76,12 +107,12 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
 
     if (isNewRow) {
       // Handle editing for new rows
-      const actualRowIndex = rowIndex - (data?.rows.length || 0);
+      const actualRowIndex = rowIndex - (tableData?.rows.length || 0);
 
       // Parse value based on expected type (infer from existing data if available)
       let parsedValue: any = newValue;
-      if (data && data.rows.length > 0 && data.rows[0][columnIndex] !== undefined) {
-        const sampleValue = data.rows[0][columnIndex];
+      if (tableData && tableData.rows.length > 0 && tableData.rows[0][columnIndex] !== undefined) {
+        const sampleValue = tableData.rows[0][columnIndex];
         if (typeof sampleValue === 'number') {
           parsedValue = newValue === '' ? null : (parseFloat(newValue) || 0);
         } else if (typeof sampleValue === 'boolean') {
@@ -98,7 +129,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
         if (!newRow) {
           newRow = {
             tempId: `new-${Date.now()}-${actualRowIndex}`,
-            values: new Array(data?.columns.length || 0).fill(null)
+            values: new Array(tableData?.columns.length || 0).fill(null)
           };
           newRowsCopy[actualRowIndex] = newRow;
         }
@@ -107,7 +138,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
         setNewRows(newRowsCopy);
       } else if (newValue === '') {
         // If clearing the value, check if we should remove the row entirely
-        const actualRowIndex = rowIndex - (data?.rows.length || 0);
+        const actualRowIndex = rowIndex - (tableData?.rows.length || 0);
         const newRowsCopy = [...newRows];
         const newRow = newRowsCopy[actualRowIndex];
 
@@ -124,7 +155,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
       }
     } else {
       // Handle editing for existing rows
-      const originalValue = data?.rows[rowIndex][columnIndex];
+      const originalValue = tableData?.rows[rowIndex][columnIndex];
       const cellKey = `${rowIndex}-${columnIndex}`;
 
       // Parse value based on original type
@@ -168,7 +199,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
 
   const generatePreviewQueries = (): string[] => {
     const queries: string[] = [];
-    const pkColumn = data?.columns[0] || 'id'; // Assuming first column is primary key
+    const pkColumn = tableData?.columns[0] || 'id'; // Assuming first column is primary key
 
     // Generate UPDATE queries for edited cells
     editedCells.forEach((cell) => {
@@ -201,7 +232,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
     // Generate INSERT queries for new rows
     newRows.forEach((newRow) => {
       if (newRow.values.some(v => v !== null && v !== '')) {
-        const columns = data?.columns || [];
+        const columns = tableData?.columns || [];
         const nonNullColumns: string[] = [];
         const nonNullValues: string[] = [];
 
@@ -323,7 +354,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
   const getCellValue = (rowIndex: number, columnIndex: number) => {
     const cellKey = `${rowIndex}-${columnIndex}`;
     const editedCell = editedCells.get(cellKey);
-    return editedCell ? editedCell.value : data?.rows[rowIndex][columnIndex];
+    return editedCell ? editedCell.value : tableData?.rows[rowIndex][columnIndex];
   };
 
   const isCellEdited = (rowIndex: number, columnIndex: number) => {
@@ -331,7 +362,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
     return editedCells.has(cellKey);
   };
 
-  if (loading) {
+  if (isLoading) {
     return (
       <div className={styles.loadingState}>
         <div className={styles.spinner}></div>
@@ -340,7 +371,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
     );
   }
 
-  if (!data || data.rows.length === 0) {
+  if (!tableData || tableData.rows.length === 0) {
     return (
       <div className={styles.emptyState}>
         <svg width="64" height="64" viewBox="0 0 24 24" fill="none">
@@ -407,9 +438,9 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
         <table className={styles.dataTable}>
           <thead>
             <tr>
-              {data.columns.map((column, index) => {
+              {tableData.columns.map((column, index) => {
                 // Check first row to determine column type
-                const firstRow = data.rows[0];
+                const firstRow = tableData.rows[0];
                 const cellValue = firstRow?.[index];
                 const isNumber = typeof cellValue === 'number';
                 const isBoolean = typeof cellValue === 'boolean';
@@ -433,7 +464,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
           </thead>
           <tbody>
             {(() => {
-              const existingRows = data.rows || [];
+              const existingRows = tableData.rows || [];
               const totalRows = Math.max(DISPLAY_ROWS, existingRows.length + newRows.length);
               const allRows = [];
 
@@ -456,7 +487,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
                 const isNewRow = rowInfo.type === 'new';
                 const isEmpty = rowInfo.type === 'empty';
                 const rowData = isEmpty ?
-                  new Array(data?.columns.length || 0).fill(null) :
+                  new Array(tableData?.columns.length || 0).fill(null) :
                   (isNewRow ? (rowInfo.data as NewRow).values : rowInfo.data as any[]);
 
                 return (
@@ -464,7 +495,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
                     key={displayIndex}
                     className={isNewRow ? styles.newRow : isEmpty ? styles.emptyRow : ''}
                   >
-                    {(data?.columns || []).map((_, cellIndex) => {
+                    {(tableData?.columns || []).map((_, cellIndex) => {
                       const cellValue = isEmpty ? null :
                         (isNewRow ? rowData[cellIndex] : getCellValue(rowInfo.index, cellIndex));
                       const isNumber = typeof cellValue === 'number';
@@ -522,7 +553,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
       </div>
 
       <div className={styles.footer}>
-        <span>Showing {data.rows.length} rows (50 total slots)</span>
+        <span>Showing {tableData.rows.length} rows (50 total slots)</span>
         <div className={styles.pagination}>
           <button disabled>Previous</button>
           <span>Page 1 of 1</span>
