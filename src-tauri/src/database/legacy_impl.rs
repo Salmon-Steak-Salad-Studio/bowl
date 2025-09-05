@@ -521,4 +521,107 @@ impl DbPool {
             _ => Ok(Vec::new()),
         }
     }
+
+    pub async fn execute_sql(&self, sql: &str) -> Result<JsonValue, String> {
+        use std::time::Instant;
+        
+        match self {
+            DbPool::Postgres(pool) => {
+                let start_time = Instant::now();
+                
+                // Determine if it's a SELECT query or a mutation query
+                let normalized_sql = sql.trim().to_uppercase();
+                let is_select = normalized_sql.starts_with("SELECT") || 
+                               normalized_sql.starts_with("WITH") ||
+                               normalized_sql.starts_with("TABLE") ||
+                               normalized_sql.starts_with("VALUES");
+                
+                if is_select {
+                    // Execute SELECT query and return rows
+                    let rows = sqlx::query(sql)
+                        .fetch_all(pool)
+                        .await
+                        .map_err(|e| e.to_string())?;
+                    
+                    let execution_time = start_time.elapsed().as_millis() as i64;
+                    
+                    // Get column names from the first row if available
+                    let columns: Vec<String> = if !rows.is_empty() {
+                        rows[0].columns()
+                            .iter()
+                            .map(|col| col.name().to_string())
+                            .collect()
+                    } else {
+                        Vec::new()
+                    };
+                    
+                    // Convert rows to JSON arrays
+                    let mut result_rows = Vec::new();
+                    for row in &rows {
+                        let mut row_data = Vec::new();
+                        for col in row.columns() {
+                            let col_name = col.name();
+                            let value = if let Ok(v) = row.try_get::<Option<String>, _>(col_name) {
+                                v.map(JsonValue::String).unwrap_or(JsonValue::Null)
+                            } else if let Ok(v) = row.try_get::<Option<i32>, _>(col_name) {
+                                v.map(|n| JsonValue::Number(n.into())).unwrap_or(JsonValue::Null)
+                            } else if let Ok(v) = row.try_get::<Option<i64>, _>(col_name) {
+                                v.map(|n| JsonValue::Number(n.into())).unwrap_or(JsonValue::Null)
+                            } else if let Ok(v) = row.try_get::<Option<f32>, _>(col_name) {
+                                v.and_then(|n| serde_json::Number::from_f64(n as f64))
+                                    .map(JsonValue::Number)
+                                    .unwrap_or(JsonValue::Null)
+                            } else if let Ok(v) = row.try_get::<Option<f64>, _>(col_name) {
+                                v.and_then(|n| serde_json::Number::from_f64(n))
+                                    .map(JsonValue::Number)
+                                    .unwrap_or(JsonValue::Null)
+                            } else if let Ok(v) = row.try_get::<Option<bool>, _>(col_name) {
+                                v.map(JsonValue::Bool).unwrap_or(JsonValue::Null)
+                            } else if let Ok(v) = row.try_get::<Option<JsonValue>, _>(col_name) {
+                                v.unwrap_or(JsonValue::Null)
+                            } else {
+                                // Try to get as a string as fallback
+                                row.try_get::<Option<String>, _>(col_name)
+                                    .ok()
+                                    .and_then(|v| v)
+                                    .map(JsonValue::String)
+                                    .unwrap_or(JsonValue::Null)
+                            };
+                            row_data.push(value);
+                        }
+                        result_rows.push(JsonValue::Array(row_data));
+                    }
+                    
+                    Ok(serde_json::json!({
+                        "columns": columns,
+                        "rows": result_rows,
+                        "rowCount": rows.len(),
+                        "executionTime": execution_time
+                    }))
+                } else {
+                    // Execute mutation query (INSERT, UPDATE, DELETE, etc.)
+                    let result = sqlx::query(sql)
+                        .execute(pool)
+                        .await
+                        .map_err(|e| e.to_string())?;
+                    
+                    let execution_time = start_time.elapsed().as_millis() as i64;
+                    let affected_rows = result.rows_affected();
+                    
+                    Ok(serde_json::json!({
+                        "columns": [],
+                        "rows": [],
+                        "affectedRows": affected_rows,
+                        "executionTime": execution_time
+                    }))
+                }
+            }
+            DbPool::MySql(_pool) => {
+                Err("MySQL execute_sql not implemented yet".to_string())
+            }
+            DbPool::Sqlite(_pool) => {
+                Err("SQLite execute_sql not implemented yet".to_string())
+            }
+        }
+    }
 }

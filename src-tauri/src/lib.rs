@@ -215,6 +215,21 @@ async fn get_index_usage(
     }
 }
 
+#[command]
+async fn execute_sql(
+    connection_id: String,
+    sql: String,
+    connections: State<'_, DbConnections>,
+) -> Result<serde_json::Value, String> {
+    let conns = connections.read().await;
+    
+    if let Some(pool) = conns.get(&connection_id) {
+        pool.execute_sql(&sql).await
+    } else {
+        Err(format!("Connection not found: {}", connection_id))
+    }
+}
+
 // GOAT
 // https://github.com/tauri-apps/tauri/issues/4316
 pub fn run() {
@@ -235,7 +250,8 @@ pub fn run() {
             get_active_queries,
             get_database_stats,
             get_table_sizes,
-            get_index_usage
+            get_index_usage,
+            execute_sql
         ])
         .setup(|app| {
             let win_builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
