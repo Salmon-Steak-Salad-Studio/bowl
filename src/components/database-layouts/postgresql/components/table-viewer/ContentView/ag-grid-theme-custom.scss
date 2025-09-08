@@ -1,0 +1,355 @@
+// Custom AG-Grid theme matching existing ContentView styles
+.ag-theme-custom {
+  --ag-background-color: var(--bg-primary);
+  --ag-foreground-color: var(--text-primary);
+  --ag-header-background-color: var(--bg-primary);
+  --ag-header-foreground-color: var(--text-primary);
+  --ag-odd-row-background-color: transparent;
+  --ag-row-hover-color: var(--bg-hover);
+  --ag-border-color: var(--border-primary);
+  --ag-secondary-border-color: var(--border-secondary);
+  --ag-header-column-resize-handle-color: var(--border-focus);
+  --ag-range-selection-border-color: var(--primary);
+  --ag-range-selection-background-color: rgba(var(--primary-rgb), 0.1);
+  --ag-selected-row-background-color: var(--bg-active);
+  --ag-cell-horizontal-padding: var(--spacing-sm);
+  --ag-header-height: 36px;
+  --ag-row-height: 32px;
+  --ag-font-size: 13px;
+  --ag-font-family: inherit;
+
+  // // Ensure full width
+  // width: 100%;
+  // min-width: 100%;
+  // height: 100%;
+  // display: flex;
+  // flex-direction: column;
+
+  // // Grid wrapper styles
+  // .ag-root-wrapper {
+  //   width: 100%;
+  //   min-width: 100%;
+  // }
+
+  // .ag-root {
+  //   width: 100%;
+  //   min-width: 100%;
+  // }
+
+  // .ag-body-viewport {
+  //   width: 100% !important;
+  //   min-width: 100% !important;
+  // }
+
+  // Header styles
+  .ag-header {
+    border-bottom: 2px solid var(--border-primary);
+
+    .ag-header-cell {
+      padding: var(--spacing-xs) var(--spacing-sm);
+
+      .ag-header-cell-label {
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        color: var(--text-primary);
+      }
+    }
+
+    .ag-header-cell-resize {
+      &::after {
+        width: 2px;
+        background-color: var(--border-primary);
+      }
+
+      &:hover::after {
+        background-color: var(--border-focus);
+      }
+    }
+  }
+
+  // Cell styles
+  .ag-cell {
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border-bottom: 1px solid var(--border-secondary);
+    line-height: normal;
+    display: flex;
+    align-items: center;
+
+    &.ag-cell-editing {
+      background: var(--bg-tertiary);
+      border: 2px solid var(--primary) !important;
+      border-radius: var(--radius-sm);
+      padding: 2px 4px;
+    }
+  }
+
+  // Cell editor styles
+  .ag-cell-editor {
+    background: var(--bg-tertiary);
+    border: 2px solid var(--primary);
+    border-radius: var(--radius-sm);
+
+    input,
+    textarea,
+    select {
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 13px;
+      padding: 2px 4px;
+      outline: none;
+      font-family: inherit;
+      border: none;
+    }
+  }
+
+  // Row styles
+  .ag-row {
+    border: none;
+
+    &:hover {
+      background-color: var(--bg-hover);
+    }
+
+    &.ag-row-selected {
+      background-color: var(--bg-active);
+    }
+
+    &.ag-row-editing {
+      background-color: var(--bg-tertiary);
+    }
+  }
+
+  // Number columns
+  .ag-cell.numberColumn {
+    justify-content: flex-end;
+    color: var(--info);
+    font-family: var(--font-mono);
+  }
+
+  // Boolean columns
+  .ag-cell.booleanColumn {
+    justify-content: flex-end;
+    color: var(--success);
+    font-weight: 500;
+  }
+
+  // Null values
+  .ag-cell.nullValue {
+    color: var(--text-muted);
+    font-style: italic;
+  }
+
+  // Modified cells
+  .ag-cell.editedCell {
+    background: var(--edited-cell);
+    border-bottom-color: var(--warning);
+  }
+
+  // New rows
+  .ag-row.newRow {
+    background: var(--new-row);
+
+    &:hover {
+      background: var(--bg-hover);
+    }
+  }
+
+  // Empty rows
+  .ag-row.emptyRow {
+    opacity: 0.3;
+
+    &:hover {
+      opacity: 0.5;
+      background: var(--bg-hover);
+    }
+  }
+
+  // Scrollbar styles
+  .ag-body-horizontal-scroll,
+  .ag-body-vertical-scroll {
+    &::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: var(--bg-secondary);
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: var(--border-primary);
+      border-radius: var(--radius-sm);
+
+      &:hover {
+        background: var(--border-focus);
+      }
+    }
+  }
+
+  // Sort icons
+  .ag-sort-indicator-icon {
+    color: var(--text-secondary);
+    opacity: 0.5;
+
+    &.ag-sort-ascending-icon,
+    &.ag-sort-descending-icon {
+      opacity: 1;
+      color: var(--primary);
+    }
+  }
+
+  // Filter icons
+  .ag-filter-icon {
+    color: var(--text-secondary);
+    opacity: 0.5;
+
+    &.ag-filter-active {
+      opacity: 1;
+      color: var(--primary);
+    }
+  }
+
+  // Menu styles
+  .ag-menu {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-md);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+
+    .ag-menu-option {
+      padding: var(--spacing-xs) var(--spacing-sm);
+      color: var(--text-primary);
+
+      &:hover {
+        background: var(--bg-hover);
+      }
+
+      &.ag-menu-option-active {
+        background: var(--bg-active);
+      }
+    }
+  }
+
+  // Popup styles
+  .ag-popup {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-md);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
+
+  // Column drag ghost
+  .ag-dnd-ghost {
+    background: var(--bg-secondary);
+    border: 1px solid var(--primary);
+    border-radius: var(--radius-sm);
+    opacity: 0.9;
+
+    .ag-dnd-ghost-label {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+  }
+
+  // Loading overlay
+  .ag-overlay-loading-center {
+    background: var(--bg-primary);
+    color: var(--text-secondary);
+  }
+
+  // No rows overlay
+  .ag-overlay-no-rows-center {
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+
+  // Paging panel
+  .ag-paging-panel {
+    border-top: 1px solid var(--border-primary);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    color: var(--text-tertiary);
+    font-size: 13px;
+
+    .ag-paging-button {
+      padding: var(--spacing-xs) var(--spacing-sm);
+      background: transparent;
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+
+      &:hover:not(:disabled) {
+        background: var(--bg-hover);
+        border-color: var(--border-focus);
+      }
+
+      &:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+      }
+    }
+  }
+
+  // Status bar
+  .ag-status-bar {
+    border-top: 1px solid var(--border-primary);
+    background: var(--bg-secondary);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  // Cell focus
+  .ag-cell-focus:not(.ag-cell-range-selected):not(.ag-cell-editing) {
+    border: 1px solid var(--primary) !important;
+    border-radius: var(--radius-sm);
+  }
+
+  // Range selection
+  .ag-cell-range-selected:not(.ag-cell-focus) {
+    background-color: rgba(var(--primary-rgb), 0.1);
+  }
+
+  // Column hover
+  .ag-header-cell:hover {
+    background-color: var(--bg-hover);
+  }
+
+  // Resize handle
+  .ag-header-cell-resize {
+    &::after {
+      transition: background-color var(--transition-fast);
+    }
+  }
+
+  // Cell animations
+  .ag-cell {
+    transition: background-color var(--transition-fast);
+  }
+}
+
+// Dark mode specific adjustments
+@media (prefers-color-scheme: dark) {
+  .ag-theme-custom {
+    --ag-modal-overlay-background-color: rgba(0, 0, 0, 0.5);
+
+    .ag-menu,
+    .ag-popup {
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+  }
+}
+
+// Light mode specific adjustments
+@media (prefers-color-scheme: light) {
+  .ag-theme-custom {
+    --ag-modal-overlay-background-color: rgba(0, 0, 0, 0.2);
+
+    .ag-menu,
+    .ag-popup {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+  }
+}

@@ -1,7 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import styles from './ContentView.module.scss';
 import { invoke } from '@tauri-apps/api/core';
 import { useStatus } from '../../../../../../stores/statusStore';
+import { AgGridReact } from 'ag-grid-react';
+import { ColDef, GridApi, GridReadyEvent, CellEditingStoppedEvent, RowDragEndEvent, CellClickedEvent, CellDoubleClickedEvent, ModuleRegistry, AllCommunityModule } from 'ag-grid-community';
+import 'ag-grid-community/styles/ag-grid.css';
+import './ag-grid-theme-custom.scss';
+
+// Register AG-Grid modules
+ModuleRegistry.registerModules([AllCommunityModule]);
+
 interface TableData {
   columns: string[];
   rows: any[][];
@@ -25,19 +33,19 @@ interface EditedCell {
 interface NewRow {
   tempId: string;
   values: any[];
+  isNew: boolean;
 }
 
 const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, connectionId, onRefresh }) => {
   const [editedCells, setEditedCells] = useState<Map<string, EditedCell>>(new Map());
   const [newRows, setNewRows] = useState<NewRow[]>([]);
-  const [editingCell, setEditingCell] = useState<{ row: number; col: number; isNew?: boolean } | null>(null);
-  const [editValue, setEditValue] = useState<string>('');
   const [showPreview, setShowPreview] = useState(false);
   const [previewQueries, setPreviewQueries] = useState<string[]>([]);
   const [tableData, setTableData] = useState<TableData | null>(data || null);
   const [isLoading, setIsLoading] = useState(loading || false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [gridApi, setGridApi] = useState<GridApi | null>(null);
   const status = useStatus();
+  const gridRef = useRef<AgGridReact>(null);
 
   const DISPLAY_ROWS = 50;
 
@@ -52,7 +60,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
             tableName: tableName,
             limit: DISPLAY_ROWS
           });
-          
+
           setTableData({
             columns: result.columns || [],
             rows: result.rows || []
@@ -67,7 +75,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
         setTableData(data);
       }
     };
-    
+
     fetchTableData();
   }, [connectionId, tableName, data]);
 
@@ -75,138 +83,189 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
     // Clear edited cells and new rows when table changes
     setEditedCells(new Map());
     setNewRows([]);
-    setEditingCell(null);
   }, [tableName, tableData]);
 
-  useEffect(() => {
-    if (editingCell && inputRef.current) {
-      inputRef.current.focus();
-      inputRef.current.select();
+  // Convert table data to AG-Grid format
+  const rowData = useMemo(() => {
+    if (!tableData) return [];
+
+    const existingRows = tableData.rows.map((row, index) => {
+      const rowObj: any = { __rowIndex: index, __isNew: false };
+      tableData.columns.forEach((col, colIndex) => {
+        const cellKey = `${index}-${colIndex}`;
+        const editedCell = editedCells.get(cellKey);
+        rowObj[col] = editedCell ? editedCell.value : row[colIndex];
+      });
+      return rowObj;
+    });
+
+    // Add new rows
+    const newRowsData = newRows.map((newRow, index) => {
+      const rowObj: any = {
+        __rowIndex: tableData.rows.length + index,
+        __isNew: true,
+        __tempId: newRow.tempId
+      };
+      tableData.columns.forEach((col, colIndex) => {
+        rowObj[col] = newRow.values[colIndex] || null;
+      });
+      return rowObj;
+    });
+
+    // Add empty rows to reach DISPLAY_ROWS
+    const totalRows = existingRows.length + newRowsData.length;
+    const emptyRows = [];
+    for (let i = totalRows; i < DISPLAY_ROWS; i++) {
+      const rowObj: any = { __rowIndex: i, __isNew: true, __isEmpty: true };
+      tableData.columns.forEach((col) => {
+        rowObj[col] = null;
+      });
+      emptyRows.push(rowObj);
     }
-  }, [editingCell]);
 
-  const handleCellDoubleClick = (rowIndex: number, columnIndex: number, currentValue: any, isNewRow: boolean = false) => {
-    if (isNewRow) {
-      // For new rows, all columns are editable
-      setEditingCell({ row: rowIndex, col: columnIndex, isNew: true });
-      setEditValue(currentValue?.toString() || '');
-    } else {
-      const primaryKeyIndex = 0; // Assuming first column is primary key
-      const isEditable = columnIndex !== primaryKeyIndex; // Don't edit primary keys
+    return [...existingRows, ...newRowsData, ...emptyRows];
+  }, [tableData, editedCells, newRows]);
 
-      if (!isEditable) return;
+  // Column definitions for AG-Grid
+  const columnDefs = useMemo<ColDef[]>(() => {
+    if (!tableData) return [];
 
-      setEditingCell({ row: rowIndex, col: columnIndex, isNew: false });
-      setEditValue(currentValue?.toString() || '');
-    }
-  };
+    return tableData.columns.map((column, index) => {
+      const isPrimaryKey = index === 0;
+      const firstRow = tableData.rows[0];
+      const cellValue = firstRow?.[index];
+      const isNumber = typeof cellValue === 'number';
+      const isBoolean = typeof cellValue === 'boolean';
 
-  const handleCellEdit = (rowIndex: number, columnIndex: number, newValue: string, isNewRow: boolean = false) => {
-    // Get the initial value that was there when editing started
-    const initialValue = editingCell ? editValue : '';
+      return {
+        field: column,
+        headerName: column,
+        editable: (params) => {
+          // Primary key is not editable for existing rows
+          if (isPrimaryKey && !params.data.__isNew) return false;
+          return true;
+        },
+        sortable: true,
+        resizable: true,
+        filter: true,
+        cellClass: (params) => {
+          const classes = [];
+          if (isNumber) classes.push('number-cell');
+          if (isBoolean) classes.push('boolean-cell');
 
-    if (isNewRow) {
-      // Handle editing for new rows
-      const actualRowIndex = rowIndex - (tableData?.rows.length || 0);
-
-      // Parse value based on expected type (infer from existing data if available)
-      let parsedValue: any = newValue;
-      if (tableData && tableData.rows.length > 0 && tableData.rows[0][columnIndex] !== undefined) {
-        const sampleValue = tableData.rows[0][columnIndex];
-        if (typeof sampleValue === 'number') {
-          parsedValue = newValue === '' ? null : (parseFloat(newValue) || 0);
-        } else if (typeof sampleValue === 'boolean') {
-          parsedValue = newValue.toLowerCase() === 'true';
-        }
-      }
-
-      // Only update if value actually changed and is not empty
-      if (newValue !== '' && newValue !== initialValue) {
-        const newRowsCopy = [...newRows];
-
-        // Find or create the new row
-        let newRow = newRowsCopy[actualRowIndex];
-        if (!newRow) {
-          newRow = {
-            tempId: `new-${Date.now()}-${actualRowIndex}`,
-            values: new Array(tableData?.columns.length || 0).fill(null)
-          };
-          newRowsCopy[actualRowIndex] = newRow;
-        }
-
-        newRow.values[columnIndex] = parsedValue === '' ? null : parsedValue;
-        setNewRows(newRowsCopy);
-      } else if (newValue === '') {
-        // If clearing the value, check if we should remove the row entirely
-        const actualRowIndex = rowIndex - (tableData?.rows.length || 0);
-        const newRowsCopy = [...newRows];
-        const newRow = newRowsCopy[actualRowIndex];
-
-        if (newRow) {
-          newRow.values[columnIndex] = null;
-
-          // If all values are null, remove the row from newRows
-          if (newRow.values.every(v => v === null || v === '')) {
-            newRowsCopy.splice(actualRowIndex, 1);
+          const cellKey = `${params.data.__rowIndex}-${index}`;
+          if (editedCells.has(cellKey)) {
+            classes.push('edited-cell');
           }
 
+          if (params.data.__isNew) {
+            classes.push('new-row-cell');
+          }
+
+          if (params.data.__isEmpty) {
+            classes.push('empty-row-cell');
+          }
+
+          return classes.join(' ');
+        },
+        cellRenderer: (params: any) => {
+          const value = params.value;
+          if (value === null || value === undefined || value === '') {
+            if (params.data.__isEmpty) return '';
+            return '<span class="null-value">NULL</span>';
+          }
+          if (isBoolean) {
+            return `<span class="boolean-value">${value}</span>`;
+          }
+          if (isNumber) {
+            return `<span class="number-value">${value.toLocaleString()}</span>`;
+          }
+          return value;
+        },
+        cellStyle: isNumber || isBoolean ? { textAlign: 'right' } : undefined,
+        headerClass: isNumber || isBoolean ? 'right-aligned-header' : ''
+      };
+    });
+  }, [tableData, editedCells]);
+
+  const onGridReady = useCallback((params: GridReadyEvent) => {
+    setGridApi(params.api);
+  }, []);
+
+  const onCellEditingStopped = useCallback((event: CellEditingStoppedEvent) => {
+    const { data, colDef, newValue, oldValue } = event;
+    const columnIndex = tableData?.columns.indexOf(colDef.field!) || 0;
+
+    if (newValue === oldValue) return;
+
+    if (data.__isNew) {
+      // Handle new row editing
+      const actualRowIndex = data.__rowIndex - (tableData?.rows.length || 0);
+
+      if (data.__isEmpty) {
+        // Creating a new row from empty slot
+        const newRow: NewRow = {
+          tempId: `new-${Date.now()}-${actualRowIndex}`,
+          values: new Array(tableData?.columns.length || 0).fill(null),
+          isNew: true
+        };
+        newRow.values[columnIndex] = newValue;
+        setNewRows([...newRows, newRow]);
+      } else {
+        // Updating existing new row
+        const newRowsCopy = [...newRows];
+        const newRow = newRowsCopy.find(r => r.tempId === data.__tempId);
+        if (newRow) {
+          newRow.values[columnIndex] = newValue;
           setNewRows(newRowsCopy);
         }
       }
     } else {
-      // Handle editing for existing rows
-      const originalValue = tableData?.rows[rowIndex][columnIndex];
-      const cellKey = `${rowIndex}-${columnIndex}`;
+      // Handle existing row editing
+      const cellKey = `${data.__rowIndex}-${columnIndex}`;
+      const originalValue = tableData?.rows[data.__rowIndex][columnIndex];
 
-      // Parse value based on original type
-      let parsedValue: any = newValue;
-      if (typeof originalValue === 'number') {
-        parsedValue = newValue === '' ? null : (parseFloat(newValue) || 0);
-      } else if (typeof originalValue === 'boolean') {
-        parsedValue = newValue.toLowerCase() === 'true';
-      }
-
-      // Only add to edited cells if value actually changed
-      if (parsedValue !== originalValue && newValue !== originalValue?.toString()) {
+      if (newValue !== originalValue) {
         const newEditedCells = new Map(editedCells);
         newEditedCells.set(cellKey, {
-          rowIndex,
+          rowIndex: data.__rowIndex,
           columnIndex,
-          value: parsedValue,
+          value: newValue,
           originalValue
         });
         setEditedCells(newEditedCells);
       } else {
-        // If value is same as original or user didn't change anything, remove from edited cells
         const newEditedCells = new Map(editedCells);
         newEditedCells.delete(cellKey);
         setEditedCells(newEditedCells);
       }
     }
+  }, [tableData, editedCells, newRows]);
 
-    setEditingCell(null);
-  };
+  const onRowDragEnd = useCallback((event: RowDragEndEvent) => {
+    // Handle row reordering if needed
+    console.log('Row dragged', event);
+  }, []);
 
-  const handleKeyDown = (e: React.KeyboardEvent, rowIndex: number, columnIndex: number, isNewRow: boolean = false) => {
-    if (e.key === 'Enter') {
-      handleCellEdit(rowIndex, columnIndex, editValue, isNewRow);
-    } else if (e.key === 'Escape') {
-      // Cancel editing without saving
-      setEditingCell(null);
-      setEditValue('');
-    }
-  };
+  const onCellClicked = useCallback((event: CellClickedEvent) => {
+    // Single click selects the row
+    event.api.deselectAll();
+    event.node.setSelected(true);
+  }, []);
+
+  const onCellDoubleClicked = useCallback((_event: CellDoubleClickedEvent) => {
+    // Double click enters edit mode (AG-Grid handles this automatically)
+  }, []);
 
   const generatePreviewQueries = (): string[] => {
     const queries: string[] = [];
-    const pkColumn = tableData?.columns[0] || 'id'; // Assuming first column is primary key
+    const pkColumn = tableData?.columns[0] || 'id';
 
-    // Generate UPDATE queries for edited cells
+    // Generate UPDATE queries
     editedCells.forEach((cell) => {
-      const columnName = data!.columns[cell.columnIndex];
-      const primaryKeyValue = data!.rows[cell.rowIndex][0];
+      const columnName = tableData!.columns[cell.columnIndex];
+      const primaryKeyValue = tableData!.rows[cell.rowIndex][0];
 
-      // Format the actual values that will be bound
       let valueDisplay: string;
       if (cell.value === null) {
         valueDisplay = 'NULL';
@@ -229,7 +288,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
       queries.push(fullQuery);
     });
 
-    // Generate INSERT queries for new rows
+    // Generate INSERT queries
     newRows.forEach((newRow) => {
       if (newRow.values.some(v => v !== null && v !== '')) {
         const columns = tableData?.columns || [];
@@ -280,7 +339,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
     try {
       status.setInfo('Applying changes...');
 
-      // Handle UPDATE operations for edited cells
+      // Handle UPDATE operations
       if (editedCells.size > 0) {
         const updates: Array<{
           row: number;
@@ -292,13 +351,12 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
         editedCells.forEach((cell) => {
           updates.push({
             row: cell.rowIndex,
-            column: data!.columns[cell.columnIndex],
+            column: tableData!.columns[cell.columnIndex],
             value: cell.value,
-            primary_key: data!.rows[cell.rowIndex][0] // Assuming first column is primary key
+            primary_key: tableData!.rows[cell.rowIndex][0]
           });
         });
 
-        // Call Rust command to update the database
         await invoke('update_table_data', {
           connectionId,
           tableName,
@@ -306,7 +364,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
         });
       }
 
-      // Handle INSERT operations for new rows
+      // Handle INSERT operations
       const validNewRows = newRows.filter(row => row.values.some(v => v !== null && v !== ''));
       if (validNewRows.length > 0) {
         for (const newRow of validNewRows) {
@@ -318,14 +376,13 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
           newRow.values.forEach((value, index) => {
             if (value !== null && value !== '') {
               inserts.push({
-                column: data!.columns[index],
+                column: tableData!.columns[index],
                 value: value
               });
             }
           });
 
           if (inserts.length > 0) {
-            // Call Rust command to insert into database
             await invoke('insert_table_data', {
               connectionId,
               tableName,
@@ -338,7 +395,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
       const totalChanges = editedCells.size + validNewRows.length;
       status.setSuccess(`Applied ${totalChanges} changes`);
 
-      // Clear edited cells and new rows, then refresh data
+      // Clear and refresh
       setEditedCells(new Map());
       setNewRows([]);
       setShowPreview(false);
@@ -351,15 +408,15 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
     }
   };
 
-  const getCellValue = (rowIndex: number, columnIndex: number) => {
-    const cellKey = `${rowIndex}-${columnIndex}`;
-    const editedCell = editedCells.get(cellKey);
-    return editedCell ? editedCell.value : tableData?.rows[rowIndex][columnIndex];
-  };
-
-  const isCellEdited = (rowIndex: number, columnIndex: number) => {
-    const cellKey = `${rowIndex}-${columnIndex}`;
-    return editedCells.has(cellKey);
+  const handleDiscardChanges = () => {
+    setEditedCells(new Map());
+    setNewRows([]);
+    setShowPreview(false);
+    setPreviewQueries([]);
+    // Refresh grid
+    if (gridApi) {
+      gridApi.refreshCells();
+    }
   };
 
   if (isLoading) {
@@ -402,7 +459,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
             </svg>
             Apply {editedCells.size + newRows.filter(row => row.values.some(v => v !== null && v !== '')).length} change{(editedCells.size + newRows.filter(row => row.values.some(v => v !== null && v !== '')).length) > 1 ? 's' : ''}
           </button>
-          <button className={styles.actionBtn} onClick={() => { setEditedCells(new Map()); setNewRows([]); setShowPreview(false); }}>
+          <button className={styles.actionBtn} onClick={handleDiscardChanges}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
               <line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
               <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -435,121 +492,34 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
       )}
 
       <div className={styles.tableContainer}>
-        <table className={styles.dataTable}>
-          <thead>
-            <tr>
-              {tableData.columns.map((column, index) => {
-                // Check first row to determine column type
-                const firstRow = tableData.rows[0];
-                const cellValue = firstRow?.[index];
-                const isNumber = typeof cellValue === 'number';
-                const isBoolean = typeof cellValue === 'boolean';
-
-                return (
-                  <th
-                    key={index}
-                    className={isNumber ? styles.numberColumn : isBoolean ? styles.booleanColumn : ''}
-                  >
-                    <div className={styles.columnHeader}>
-                      <span>{column}</span>
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                        <path d="M7 10l5-5 5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                        <path d="M7 14l5 5 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                      </svg>
-                    </div>
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          <tbody>
-            {(() => {
-              const existingRows = tableData.rows || [];
-              const totalRows = Math.max(DISPLAY_ROWS, existingRows.length + newRows.length);
-              const allRows = [];
-
-              // Add existing rows
-              for (let i = 0; i < existingRows.length && i < totalRows; i++) {
-                allRows.push({ type: 'existing', data: existingRows[i], index: i });
-              }
-
-              // Add new rows
-              for (let i = 0; i < newRows.length && allRows.length < totalRows; i++) {
-                allRows.push({ type: 'new', data: newRows[i], index: existingRows.length + i });
-              }
-
-              // Add empty rows to reach DISPLAY_ROWS
-              while (allRows.length < totalRows) {
-                allRows.push({ type: 'empty', data: null, index: allRows.length });
-              }
-
-              return allRows.map((rowInfo, displayIndex) => {
-                const isNewRow = rowInfo.type === 'new';
-                const isEmpty = rowInfo.type === 'empty';
-                const rowData = isEmpty ?
-                  new Array(tableData?.columns.length || 0).fill(null) :
-                  (isNewRow ? (rowInfo.data as NewRow).values : rowInfo.data as any[]);
-
-                return (
-                  <tr
-                    key={displayIndex}
-                    className={isNewRow ? styles.newRow : isEmpty ? styles.emptyRow : ''}
-                  >
-                    {(tableData?.columns || []).map((_, cellIndex) => {
-                      const cellValue = isEmpty ? null :
-                        (isNewRow ? rowData[cellIndex] : getCellValue(rowInfo.index, cellIndex));
-                      const isNumber = typeof cellValue === 'number';
-                      const isBoolean = typeof cellValue === 'boolean';
-                      const isEditing = editingCell?.row === rowInfo.index &&
-                        editingCell?.col === cellIndex &&
-                        editingCell?.isNew === (isNewRow || isEmpty);
-                      const isEdited = !isNewRow && !isEmpty && isCellEdited(rowInfo.index, cellIndex);
-                      const isPrimaryKey = cellIndex === 0 && !isNewRow && !isEmpty;
-
-                      return (
-                        <td
-                          key={cellIndex}
-                          className={`
-                            ${isNumber ? styles.numberCell : isBoolean ? styles.booleanCell : ''}
-                            ${isEdited ? styles.editedCell : ''}
-                            ${(!isPrimaryKey || isNewRow || isEmpty) ? styles.editableCell : ''}
-                          `}
-                          onDoubleClick={() => !isEditing && handleCellDoubleClick(rowInfo.index, cellIndex, cellValue, isNewRow || isEmpty)}
-                        >
-                          {isEditing ? (
-                            <input
-                              ref={inputRef}
-                              type="text"
-                              className={styles.cellInput}
-                              value={editValue}
-                              onChange={(e) => setEditValue(e.target.value)}
-                              onBlur={() => handleCellEdit(rowInfo.index, cellIndex, editValue, isNewRow || isEmpty)}
-                              onKeyDown={(e) => handleKeyDown(e, rowInfo.index, cellIndex, isNewRow || isEmpty)}
-                            />
-                          ) : (
-                            <div className={styles.cellContent}>
-                              {cellValue === null || cellValue === '' ? (
-                                <span className={styles.nullValue}>
-                                  {isEmpty || (isNewRow && cellValue === null) ? '' : 'NULL'}
-                                </span>
-                              ) : isBoolean ? (
-                                <span className={styles.booleanValue}>{cellValue.toString()}</span>
-                              ) : isNumber ? (
-                                <span className={styles.numberValue}>{cellValue.toLocaleString()}</span>
-                              ) : (
-                                <span>{cellValue}</span>
-                              )}
-                            </div>
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              });
-            })()}
-          </tbody>
-        </table>
+        <div className="ag-theme-custom" style={{ height: '100%', width: '100%', minWidth: '100%', display: 'flex', flexDirection: 'column' }}>
+          <AgGridReact
+            ref={gridRef}
+            rowData={rowData}
+            columnDefs={columnDefs}
+            theme="legacy"
+            defaultColDef={{
+              resizable: true,
+              sortable: true,
+              filter: true,
+              editable: false,
+              flex: 1,
+              // minWidth: 100
+            }}
+            onGridReady={onGridReady}
+            onCellEditingStopped={onCellEditingStopped}
+            onRowDragEnd={onRowDragEnd}
+            onCellClicked={onCellClicked}
+            onCellDoubleClicked={onCellDoubleClicked}
+            rowSelection="single"
+            animateRows={true}
+            rowDragManaged={true}
+            editType="fullRow"
+            stopEditingWhenCellsLoseFocus={true}
+            singleClickEdit={false}
+            domLayout="normal"
+          />
+        </div>
       </div>
 
       <div className={styles.footer}>

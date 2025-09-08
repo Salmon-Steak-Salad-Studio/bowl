@@ -17,6 +17,8 @@
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-opener": "^2",
     "@tauri-apps/plugin-os": "^2.3.1",
+    "ag-grid-community": "^34.1.2",
+    "ag-grid-react": "^34.1.2",
     "cmdk": "^1.1.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
