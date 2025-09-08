@@ -15,6 +15,16 @@ interface TableData {
   rows: any[][];
 }
 
+interface ColumnSchema {
+  name: string;
+  data_type: string;
+  is_nullable: boolean;
+  is_primary: boolean;
+  is_unique: boolean;
+  default_value?: string;
+  max_length?: number;
+}
+
 interface ContentViewProps {
   tableName: string;
   data?: TableData | null;
@@ -43,28 +53,38 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
   const [previewQueries, setPreviewQueries] = useState<string[]>([]);
   const [tableData, setTableData] = useState<TableData | null>(data || null);
   const [isLoading, setIsLoading] = useState(loading || false);
+  const [columnSchemas, setColumnSchemas] = useState<ColumnSchema[]>([]);
   const [gridApi, setGridApi] = useState<GridApi | null>(null);
   const status = useStatus();
   const gridRef = useRef<AgGridReact>(null);
 
   const DISPLAY_ROWS = 50;
 
-  // Fetch table data if not provided
+  // Fetch table data and schema if not provided
   useEffect(() => {
     const fetchTableData = async () => {
       if (!data && connectionId && tableName) {
         setIsLoading(true);
         try {
-          const result = await invoke<any>('get_table_data', {
-            connectionId: connectionId,
-            tableName: tableName,
-            limit: DISPLAY_ROWS
-          });
+          // Fetch both table data and schema
+          const [dataResult, schemaResult] = await Promise.all([
+            invoke<any>('get_table_data', {
+              connectionId: connectionId,
+              tableName: tableName,
+              limit: DISPLAY_ROWS
+            }),
+            invoke<ColumnSchema[]>('get_table_schema', {
+              connectionId: connectionId,
+              tableName: tableName
+            })
+          ]);
 
           setTableData({
-            columns: result.columns || [],
-            rows: result.rows || []
+            columns: dataResult.columns || [],
+            rows: dataResult.rows || []
           });
+
+          setColumnSchemas(schemaResult || []);
         } catch (error) {
           console.error('Failed to fetch table data:', error);
           status.setError(`Failed to load table data: ${error}`);
@@ -73,6 +93,18 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
         }
       } else if (data) {
         setTableData(data);
+        // Also fetch schema for existing data
+        if (connectionId && tableName) {
+          try {
+            const schemaResult = await invoke<ColumnSchema[]>('get_table_schema', {
+              connectionId: connectionId,
+              tableName: tableName
+            });
+            setColumnSchemas(schemaResult || []);
+          } catch (error) {
+            console.error('Failed to fetch table schema:', error);
+          }
+        }
       }
     };
 
@@ -127,15 +159,54 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
   }, [tableData, editedCells, newRows]);
 
   // Column definitions for AG-Grid
+  // Helper function to check if column is a date type based on schema
+  const isDateColumn = (columnName: string): boolean => {
+    const schema = columnSchemas.find(s => s.name === columnName);
+    if (!schema) return false;
+
+    console.log(`schema ${schema.name} ${schema.data_type}`);
+    const dateTypes = ['Date', 'Time', 'DateTime', 'Timestamp', 'timestamp', 'timestamptz', 'date', 'time', 'datetime'];
+    return dateTypes.includes(schema.data_type);
+  };
+
+  // Helper function to format date from various formats
+  const formatDate = (value: any): string => {
+    let date: Date;
+
+    if (typeof value === 'number') {
+      // Check if it's seconds (10 digits) or milliseconds (13 digits)
+      if (value < 10000000000) {
+        date = new Date(value * 1000); // Convert seconds to milliseconds
+      } else {
+        date = new Date(value);
+      }
+    } else {
+      date = new Date(value);
+    }
+
+    if (isNaN(date.getTime())) return String(value);
+
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
   const columnDefs = useMemo<ColDef[]>(() => {
     if (!tableData) return [];
 
     return tableData.columns.map((column, index) => {
-      const isPrimaryKey = index === 0;
+      const schema = columnSchemas.find(s => s.name === column);
+      const isPrimaryKey = schema?.is_primary || index === 0;
       const firstRow = tableData.rows[0];
       const cellValue = firstRow?.[index];
-      const isNumber = typeof cellValue === 'number';
+      const isDate = isDateColumn(column);
+      const isNumber = typeof cellValue === 'number' && !isDate;
       const isBoolean = typeof cellValue === 'boolean';
+      const isObject = typeof cellValue === 'object' && cellValue !== null && !isDate;
 
       return {
         field: column,
@@ -152,6 +223,8 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
           const classes = [];
           if (isNumber) classes.push(styles.numberCell);
           if (isBoolean) classes.push(styles.booleanCell);
+          if (isDate) classes.push(styles.dateCell);
+          if (isObject) classes.push(styles.objectCell);
 
           const cellKey = `${params.data.__rowIndex}-${index}`;
           if (editedCells.has(cellKey)) {
@@ -172,19 +245,29 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
             return <span className={styles.nullValue}>NULL</span>;
           }
           if (isBoolean) {
-            // return ;
             return <span className={styles.booleanValue}>{value.toString()}</span>;
           }
           if (isNumber) {
             return <span className={styles.numberValue}>{value.toLocaleString()}</span>;
           }
-          return value;
+          if (isDate) {
+            return <span className={styles.dateValue}>{formatDate(value)}</span>;
+          }
+          // Handle objects and arrays
+          if (typeof value === 'object') {
+            return <span className={styles.objectValue}>{JSON.stringify(value)}</span>;
+          }
+          return String(value);
         },
+        cellEditor: isDate ? 'agDateCellEditor' : undefined,
+        cellEditorParams: isDate ? {
+          // Date editor parameters
+        } : undefined,
         cellStyle: isNumber || isBoolean ? { textAlign: 'right' } : undefined,
         headerClass: isNumber || isBoolean ? 'right-aligned-header' : ''
       };
     });
-  }, [tableData, editedCells]);
+  }, [tableData, editedCells, columnSchemas]);
 
   const onGridReady = useCallback((params: GridReadyEvent) => {
     setGridApi(params.api);
@@ -490,6 +573,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
       )}
 
       <div className={styles.tableContainer}>
+        {/* {<>{JSON.stringify(rowData)}</>} */}
         <div className="ag-theme-custom" style={{ height: '100%', width: '100%', minWidth: '100%', display: 'flex', flexDirection: 'column' }}>
           <AgGridReact
             ref={gridRef}

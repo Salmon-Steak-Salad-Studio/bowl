@@ -226,9 +226,29 @@
   font-weight: 500;
 }
 
+.dateCell {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+}
+
+.objectCell {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
 .editedCell {
   background: var(--edited-cell);
   border-bottom-color: var(--warning);
+}
+
+.dateValue {
+  color: var(--primary);
+}
+
+.objectValue {
+  color: var(--text-secondary);
+  font-size: 12px;
 }
 
 // .newRowCell {
