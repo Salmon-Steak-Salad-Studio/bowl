@@ -150,35 +150,33 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
         filter: true,
         cellClass: (params) => {
           const classes = [];
-          if (isNumber) classes.push('number-cell');
-          if (isBoolean) classes.push('boolean-cell');
+          if (isNumber) classes.push(styles.numberCell);
+          if (isBoolean) classes.push(styles.booleanCell);
 
           const cellKey = `${params.data.__rowIndex}-${index}`;
           if (editedCells.has(cellKey)) {
-            classes.push('edited-cell');
+            classes.push(styles.editedCell);
           }
-
           if (params.data.__isNew) {
-            classes.push('new-row-cell');
+            classes.push(styles.newRowCell);
           }
-
           if (params.data.__isEmpty) {
-            classes.push('empty-row-cell');
+            classes.push(styles.emptyRowCell);
           }
-
           return classes.join(' ');
         },
         cellRenderer: (params: any) => {
           const value = params.value;
           if (value === null || value === undefined || value === '') {
             if (params.data.__isEmpty) return '';
-            return '<span class="null-value">NULL</span>';
+            return <span className={styles.nullValue}>NULL</span>;
           }
           if (isBoolean) {
-            return `<span class="boolean-value">${value}</span>`;
+            // return ;
+            return <span className={styles.booleanValue}>{value.toString()}</span>;
           }
           if (isNumber) {
-            return `<span class="number-value">${value.toLocaleString()}</span>`;
+            return <span className={styles.numberValue}>{value.toLocaleString()}</span>;
           }
           return value;
         },
@@ -503,7 +501,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
               sortable: true,
               filter: true,
               editable: false,
-              flex: 1,
+              // flex: 1,
               // minWidth: 100
             }}
             onGridReady={onGridReady}
@@ -514,7 +512,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
             rowSelection="single"
             animateRows={true}
             rowDragManaged={true}
-            editType="fullRow"
+            editType="singleCell"
             stopEditingWhenCellsLoseFocus={true}
             singleClickEdit={false}
             domLayout="normal"

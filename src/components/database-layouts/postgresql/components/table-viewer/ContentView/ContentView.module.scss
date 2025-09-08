@@ -213,6 +213,32 @@
   font-family: var(--font-mono);
 }
 
+// AG-Grid cell styles
+.numberCell {
+  text-align: right;
+  color: var(--info);
+  font-family: var(--font-mono);
+}
+
+.booleanCell {
+  text-align: right;
+  color: var(--success);
+  font-weight: 500;
+}
+
+.editedCell {
+  background: var(--edited-cell);
+  border-bottom-color: var(--warning);
+}
+
+// .newRowCell {
+//   background: var(--new-row);
+// }
+
+// .emptyRowCell {
+//   opacity: 0.3;
+// }
+
 .footer {
   padding: var(--spacing-xs) var(--spacing-sm);
   border-top: 1px solid var(--border-primary);
