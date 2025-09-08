@@ -1,7 +1,7 @@
 use super::legacy::DbPool;
-use super::types::{TableInfo, TableData, TableUpdate, TableInsert, ColumnSchema};
-use sqlx::{Row, Column};
+use super::types::{ColumnSchema, TableData, TableInfo, TableInsert, TableUpdate};
 use serde_json::Value as JsonValue;
+use sqlx::{Column, Row};
 
 impl DbPool {
     pub async fn get_tables(&self) -> Result<Vec<TableInfo>, String> {
@@ -156,7 +156,10 @@ impl DbPool {
 
         match self {
             DbPool::Postgres(pool) => {
-                let rows = sqlx::query(&query)
+                // Use raw query to completely bypass prepared statement caching
+                use sqlx::postgres::PgRow;
+                
+                let rows: Vec<PgRow> = sqlx::raw_sql(&query)
                     .fetch_all(pool)
                     .await
                     .map_err(|e| e.to_string())?;
@@ -320,6 +323,7 @@ impl DbPool {
                 let rows = sqlx::query(query)
                     .bind(schema)
                     .bind(table_name)
+                    .persistent(false) // Disable prepared statement caching to avoid schema change issues
                     .fetch_all(pool)
                     .await
                     .map_err(|e| e.to_string())?;
@@ -344,20 +348,309 @@ impl DbPool {
 
     pub async fn update_table_data(
         &self,
-        _table_name: &str,
-        _updates: Vec<TableUpdate>,
+        table_name: &str,
+        updates: Vec<TableUpdate>,
     ) -> Result<String, String> {
-        // Simplified implementation for now
-        Ok("Updates completed".to_string())
+        match self {
+            DbPool::Postgres(pool) => {
+                let mut tx = pool.begin().await.map_err(|e| e.to_string())?;
+
+                // Get the primary key column name from schema
+                let schema_query = r#"
+                    SELECT column_name
+                    FROM information_schema.key_column_usage
+                    WHERE table_name = $1
+                    AND constraint_name = (
+                        SELECT constraint_name 
+                        FROM information_schema.table_constraints
+                        WHERE table_name = $1
+                        AND constraint_type = 'PRIMARY KEY'
+                    )
+                    LIMIT 1
+                "#;
+
+                let primary_key_column: String = sqlx::query_scalar(schema_query)
+                    .bind(table_name)
+                    .fetch_optional(&mut *tx)
+                    .await
+                    .map_err(|e| e.to_string())?
+                    .unwrap_or_else(|| {
+                        // Fallback to first column if no primary key defined
+                        "id".to_string()
+                    });
+
+                let updates_len = updates.len();
+                for update in updates {
+                    // Convert value to appropriate SQL format
+                    let value_sql = match &update.value {
+                        JsonValue::Null => "NULL".to_string(),
+                        JsonValue::Bool(b) => if *b { "TRUE" } else { "FALSE" }.to_string(),
+                        JsonValue::Number(n) => n.to_string(),
+                        JsonValue::String(s) => format!("'{}'", s.replace('\'', "''")),
+                        JsonValue::Array(a) => format!(
+                            "'{}'",
+                            serde_json::to_string(a)
+                                .unwrap_or_default()
+                                .replace('\'', "''")
+                        ),
+                        JsonValue::Object(o) => format!(
+                            "'{}'",
+                            serde_json::to_string(o)
+                                .unwrap_or_default()
+                                .replace('\'', "''")
+                        ),
+                    };
+
+                    // Convert primary key to appropriate SQL format
+                    let pk_sql = match &update.primary_key {
+                        JsonValue::Number(n) => n.to_string(),
+                        JsonValue::String(s) => format!("'{}'", s.replace('\'', "''")),
+                        _ => return Err("Invalid primary key type".to_string()),
+                    };
+
+                    let query = format!(
+                        "UPDATE {} SET {} = {} WHERE {} = {}",
+                        table_name, update.column, value_sql, primary_key_column, pk_sql
+                    );
+
+                    sqlx::query(&query)
+                        .execute(&mut *tx)
+                        .await
+                        .map_err(|e| e.to_string())?;
+                }
+
+                tx.commit().await.map_err(|e| e.to_string())?;
+                Ok(format!("Updated {} rows", updates_len))
+            }
+            DbPool::MySql(pool) => {
+                let mut tx = pool.begin().await.map_err(|e| e.to_string())?;
+
+                // For MySQL, we'll use the first column as primary key for now
+                let primary_key_column = "id";
+                let updates_len = updates.len();
+
+                for update in updates {
+                    // Convert value to appropriate SQL format
+                    let value_sql = match &update.value {
+                        JsonValue::Null => "NULL".to_string(),
+                        JsonValue::Bool(b) => if *b { "TRUE" } else { "FALSE" }.to_string(),
+                        JsonValue::Number(n) => n.to_string(),
+                        JsonValue::String(s) => format!("'{}'", s.replace('\'', "''")),
+                        JsonValue::Array(a) => format!(
+                            "'{}'",
+                            serde_json::to_string(a)
+                                .unwrap_or_default()
+                                .replace('\'', "''")
+                        ),
+                        JsonValue::Object(o) => format!(
+                            "'{}'",
+                            serde_json::to_string(o)
+                                .unwrap_or_default()
+                                .replace('\'', "''")
+                        ),
+                    };
+
+                    // Convert primary key to appropriate SQL format
+                    let pk_sql = match &update.primary_key {
+                        JsonValue::Number(n) => n.to_string(),
+                        JsonValue::String(s) => format!("'{}'", s.replace('\'', "''")),
+                        _ => return Err("Invalid primary key type".to_string()),
+                    };
+
+                    let query = format!(
+                        "UPDATE {} SET {} = {} WHERE {} = {}",
+                        table_name, update.column, value_sql, primary_key_column, pk_sql
+                    );
+
+                    sqlx::query(&query)
+                        .execute(&mut *tx)
+                        .await
+                        .map_err(|e| e.to_string())?;
+                }
+
+                tx.commit().await.map_err(|e| e.to_string())?;
+                Ok(format!("Updated {} rows", updates_len))
+            }
+            DbPool::Sqlite(pool) => {
+                let mut tx = pool.begin().await.map_err(|e| e.to_string())?;
+
+                // For SQLite, we'll use the first column as primary key for now
+                let primary_key_column = "id";
+                let updates_len = updates.len();
+
+                for update in updates {
+                    // Convert value to appropriate SQL format
+                    let value_sql = match &update.value {
+                        JsonValue::Null => "NULL".to_string(),
+                        JsonValue::Bool(b) => if *b { "1" } else { "0" }.to_string(),
+                        JsonValue::Number(n) => n.to_string(),
+                        JsonValue::String(s) => format!("'{}'", s.replace('\'', "''")),
+                        JsonValue::Array(a) => format!(
+                            "'{}'",
+                            serde_json::to_string(a)
+                                .unwrap_or_default()
+                                .replace('\'', "''")
+                        ),
+                        JsonValue::Object(o) => format!(
+                            "'{}'",
+                            serde_json::to_string(o)
+                                .unwrap_or_default()
+                                .replace('\'', "''")
+                        ),
+                    };
+
+                    // Convert primary key to appropriate SQL format
+                    let pk_sql = match &update.primary_key {
+                        JsonValue::Number(n) => n.to_string(),
+                        JsonValue::String(s) => format!("'{}'", s.replace('\'', "''")),
+                        _ => return Err("Invalid primary key type".to_string()),
+                    };
+
+                    let query = format!(
+                        "UPDATE {} SET {} = {} WHERE {} = {}",
+                        table_name, update.column, value_sql, primary_key_column, pk_sql
+                    );
+
+                    sqlx::query(&query)
+                        .execute(&mut *tx)
+                        .await
+                        .map_err(|e| e.to_string())?;
+                }
+
+                tx.commit().await.map_err(|e| e.to_string())?;
+                Ok(format!("Updated {} rows", updates_len))
+            }
+        }
     }
 
     pub async fn insert_table_data(
         &self,
-        _table_name: &str,
-        _inserts: Vec<TableInsert>,
+        table_name: &str,
+        inserts: Vec<TableInsert>,
     ) -> Result<String, String> {
-        // Simplified implementation for now
-        Ok("Insert completed".to_string())
+        if inserts.is_empty() {
+            return Ok("No inserts to perform".to_string());
+        }
+
+        match self {
+            DbPool::Postgres(pool) => {
+                // Group inserts by column names to build a single INSERT statement
+                let columns: Vec<String> = inserts.iter().map(|i| i.column.clone()).collect();
+                let values: Vec<String> = inserts
+                    .iter()
+                    .map(|insert| match &insert.value {
+                        JsonValue::Null => "NULL".to_string(),
+                        JsonValue::Bool(b) => if *b { "TRUE" } else { "FALSE" }.to_string(),
+                        JsonValue::Number(n) => n.to_string(),
+                        JsonValue::String(s) => format!("'{}'", s.replace('\'', "''")),
+                        JsonValue::Array(a) => format!(
+                            "'{}'",
+                            serde_json::to_string(a)
+                                .unwrap_or_default()
+                                .replace('\'', "''")
+                        ),
+                        JsonValue::Object(o) => format!(
+                            "'{}'",
+                            serde_json::to_string(o)
+                                .unwrap_or_default()
+                                .replace('\'', "''")
+                        ),
+                    })
+                    .collect();
+
+                let query = format!(
+                    "INSERT INTO {} ({}) VALUES ({})",
+                    table_name,
+                    columns.join(", "),
+                    values.join(", ")
+                );
+
+                sqlx::query(&query)
+                    .execute(pool)
+                    .await
+                    .map_err(|e| e.to_string())?;
+
+                Ok("Insert completed successfully".to_string())
+            }
+            DbPool::MySql(pool) => {
+                // Group inserts by column names to build a single INSERT statement
+                let columns: Vec<String> = inserts.iter().map(|i| i.column.clone()).collect();
+                let values: Vec<String> = inserts
+                    .iter()
+                    .map(|insert| match &insert.value {
+                        JsonValue::Null => "NULL".to_string(),
+                        JsonValue::Bool(b) => if *b { "TRUE" } else { "FALSE" }.to_string(),
+                        JsonValue::Number(n) => n.to_string(),
+                        JsonValue::String(s) => format!("'{}'", s.replace('\'', "''")),
+                        JsonValue::Array(a) => format!(
+                            "'{}'",
+                            serde_json::to_string(a)
+                                .unwrap_or_default()
+                                .replace('\'', "''")
+                        ),
+                        JsonValue::Object(o) => format!(
+                            "'{}'",
+                            serde_json::to_string(o)
+                                .unwrap_or_default()
+                                .replace('\'', "''")
+                        ),
+                    })
+                    .collect();
+
+                let query = format!(
+                    "INSERT INTO {} ({}) VALUES ({})",
+                    table_name,
+                    columns.join(", "),
+                    values.join(", ")
+                );
+
+                sqlx::query(&query)
+                    .execute(pool)
+                    .await
+                    .map_err(|e| e.to_string())?;
+
+                Ok("Insert completed successfully".to_string())
+            }
+            DbPool::Sqlite(pool) => {
+                // Group inserts by column names to build a single INSERT statement
+                let columns: Vec<String> = inserts.iter().map(|i| i.column.clone()).collect();
+                let values: Vec<String> = inserts
+                    .iter()
+                    .map(|insert| match &insert.value {
+                        JsonValue::Null => "NULL".to_string(),
+                        JsonValue::Bool(b) => if *b { "1" } else { "0" }.to_string(),
+                        JsonValue::Number(n) => n.to_string(),
+                        JsonValue::String(s) => format!("'{}'", s.replace('\'', "''")),
+                        JsonValue::Array(a) => format!(
+                            "'{}'",
+                            serde_json::to_string(a)
+                                .unwrap_or_default()
+                                .replace('\'', "''")
+                        ),
+                        JsonValue::Object(o) => format!(
+                            "'{}'",
+                            serde_json::to_string(o)
+                                .unwrap_or_default()
+                                .replace('\'', "''")
+                        ),
+                    })
+                    .collect();
+
+                let query = format!(
+                    "INSERT INTO {} ({}) VALUES ({})",
+                    table_name,
+                    columns.join(", "),
+                    values.join(", ")
+                );
+
+                sqlx::query(&query)
+                    .execute(pool)
+                    .await
+                    .map_err(|e| e.to_string())?;
+
+                Ok("Insert completed successfully".to_string())
+            }
+        }
     }
 
     pub async fn get_active_queries(&self) -> Result<Vec<JsonValue>, String> {
@@ -385,13 +678,34 @@ impl DbPool {
                 let mut results = Vec::new();
                 for row in rows {
                     let mut obj = serde_json::Map::new();
-                    obj.insert("pid".to_string(), serde_json::json!(row.try_get::<i32, _>("pid").ok()));
-                    obj.insert("username".to_string(), serde_json::json!(row.try_get::<String, _>("usename").ok()));
-                    obj.insert("application".to_string(), serde_json::json!(row.try_get::<String, _>("application_name").ok()));
-                    obj.insert("client_addr".to_string(), serde_json::json!(row.try_get::<String, _>("client_addr").ok()));
-                    obj.insert("state".to_string(), serde_json::json!(row.try_get::<String, _>("state").ok()));
-                    obj.insert("query".to_string(), serde_json::json!(row.try_get::<String, _>("query").ok()));
-                    obj.insert("duration_seconds".to_string(), serde_json::json!(row.try_get::<i32, _>("duration_seconds").ok()));
+                    obj.insert(
+                        "pid".to_string(),
+                        serde_json::json!(row.try_get::<i32, _>("pid").ok()),
+                    );
+                    obj.insert(
+                        "username".to_string(),
+                        serde_json::json!(row.try_get::<String, _>("usename").ok()),
+                    );
+                    obj.insert(
+                        "application".to_string(),
+                        serde_json::json!(row.try_get::<String, _>("application_name").ok()),
+                    );
+                    obj.insert(
+                        "client_addr".to_string(),
+                        serde_json::json!(row.try_get::<String, _>("client_addr").ok()),
+                    );
+                    obj.insert(
+                        "state".to_string(),
+                        serde_json::json!(row.try_get::<String, _>("state").ok()),
+                    );
+                    obj.insert(
+                        "query".to_string(),
+                        serde_json::json!(row.try_get::<String, _>("query").ok()),
+                    );
+                    obj.insert(
+                        "duration_seconds".to_string(),
+                        serde_json::json!(row.try_get::<i32, _>("duration_seconds").ok()),
+                    );
                     results.push(JsonValue::Object(obj));
                 }
 
@@ -427,17 +741,50 @@ impl DbPool {
                     .map_err(|e| e.to_string())?;
 
                 let mut obj = serde_json::Map::new();
-                obj.insert("database_size".to_string(), serde_json::json!(row.try_get::<i64, _>("database_size").ok()));
-                obj.insert("active_connections".to_string(), serde_json::json!(row.try_get::<i32, _>("active_connections").ok()));
-                obj.insert("transactions_committed".to_string(), serde_json::json!(row.try_get::<i64, _>("transactions_committed").ok()));
-                obj.insert("transactions_rolled_back".to_string(), serde_json::json!(row.try_get::<i64, _>("transactions_rolled_back").ok()));
-                obj.insert("blocks_read".to_string(), serde_json::json!(row.try_get::<i64, _>("blocks_read").ok()));
-                obj.insert("blocks_hit".to_string(), serde_json::json!(row.try_get::<i64, _>("blocks_hit").ok()));
-                obj.insert("tuples_returned".to_string(), serde_json::json!(row.try_get::<i64, _>("tuples_returned").ok()));
-                obj.insert("tuples_fetched".to_string(), serde_json::json!(row.try_get::<i64, _>("tuples_fetched").ok()));
-                obj.insert("tuples_inserted".to_string(), serde_json::json!(row.try_get::<i64, _>("tuples_inserted").ok()));
-                obj.insert("tuples_updated".to_string(), serde_json::json!(row.try_get::<i64, _>("tuples_updated").ok()));
-                obj.insert("tuples_deleted".to_string(), serde_json::json!(row.try_get::<i64, _>("tuples_deleted").ok()));
+                obj.insert(
+                    "database_size".to_string(),
+                    serde_json::json!(row.try_get::<i64, _>("database_size").ok()),
+                );
+                obj.insert(
+                    "active_connections".to_string(),
+                    serde_json::json!(row.try_get::<i32, _>("active_connections").ok()),
+                );
+                obj.insert(
+                    "transactions_committed".to_string(),
+                    serde_json::json!(row.try_get::<i64, _>("transactions_committed").ok()),
+                );
+                obj.insert(
+                    "transactions_rolled_back".to_string(),
+                    serde_json::json!(row.try_get::<i64, _>("transactions_rolled_back").ok()),
+                );
+                obj.insert(
+                    "blocks_read".to_string(),
+                    serde_json::json!(row.try_get::<i64, _>("blocks_read").ok()),
+                );
+                obj.insert(
+                    "blocks_hit".to_string(),
+                    serde_json::json!(row.try_get::<i64, _>("blocks_hit").ok()),
+                );
+                obj.insert(
+                    "tuples_returned".to_string(),
+                    serde_json::json!(row.try_get::<i64, _>("tuples_returned").ok()),
+                );
+                obj.insert(
+                    "tuples_fetched".to_string(),
+                    serde_json::json!(row.try_get::<i64, _>("tuples_fetched").ok()),
+                );
+                obj.insert(
+                    "tuples_inserted".to_string(),
+                    serde_json::json!(row.try_get::<i64, _>("tuples_inserted").ok()),
+                );
+                obj.insert(
+                    "tuples_updated".to_string(),
+                    serde_json::json!(row.try_get::<i64, _>("tuples_updated").ok()),
+                );
+                obj.insert(
+                    "tuples_deleted".to_string(),
+                    serde_json::json!(row.try_get::<i64, _>("tuples_deleted").ok()),
+                );
 
                 Ok(JsonValue::Object(obj))
             }
@@ -469,10 +816,22 @@ impl DbPool {
                 let mut results = Vec::new();
                 for row in rows {
                     let mut obj = serde_json::Map::new();
-                    obj.insert("schema_name".to_string(), serde_json::json!(row.try_get::<String, _>("schema_name").ok()));
-                    obj.insert("table_name".to_string(), serde_json::json!(row.try_get::<String, _>("table_name").ok()));
-                    obj.insert("size".to_string(), serde_json::json!(row.try_get::<String, _>("size").ok()));
-                    obj.insert("size_bytes".to_string(), serde_json::json!(row.try_get::<i64, _>("size_bytes").ok()));
+                    obj.insert(
+                        "schema_name".to_string(),
+                        serde_json::json!(row.try_get::<String, _>("schema_name").ok()),
+                    );
+                    obj.insert(
+                        "table_name".to_string(),
+                        serde_json::json!(row.try_get::<String, _>("table_name").ok()),
+                    );
+                    obj.insert(
+                        "size".to_string(),
+                        serde_json::json!(row.try_get::<String, _>("size").ok()),
+                    );
+                    obj.insert(
+                        "size_bytes".to_string(),
+                        serde_json::json!(row.try_get::<i64, _>("size_bytes").ok()),
+                    );
                     results.push(JsonValue::Object(obj));
                 }
 
@@ -507,12 +866,30 @@ impl DbPool {
                 let mut results = Vec::new();
                 for row in rows {
                     let mut obj = serde_json::Map::new();
-                    obj.insert("schema_name".to_string(), serde_json::json!(row.try_get::<String, _>("schemaname").ok()));
-                    obj.insert("table_name".to_string(), serde_json::json!(row.try_get::<String, _>("tablename").ok()));
-                    obj.insert("index_name".to_string(), serde_json::json!(row.try_get::<String, _>("indexname").ok()));
-                    obj.insert("index_scans".to_string(), serde_json::json!(row.try_get::<i64, _>("index_scans").ok()));
-                    obj.insert("tuples_read".to_string(), serde_json::json!(row.try_get::<i64, _>("tuples_read").ok()));
-                    obj.insert("tuples_fetched".to_string(), serde_json::json!(row.try_get::<i64, _>("tuples_fetched").ok()));
+                    obj.insert(
+                        "schema_name".to_string(),
+                        serde_json::json!(row.try_get::<String, _>("schemaname").ok()),
+                    );
+                    obj.insert(
+                        "table_name".to_string(),
+                        serde_json::json!(row.try_get::<String, _>("tablename").ok()),
+                    );
+                    obj.insert(
+                        "index_name".to_string(),
+                        serde_json::json!(row.try_get::<String, _>("indexname").ok()),
+                    );
+                    obj.insert(
+                        "index_scans".to_string(),
+                        serde_json::json!(row.try_get::<i64, _>("index_scans").ok()),
+                    );
+                    obj.insert(
+                        "tuples_read".to_string(),
+                        serde_json::json!(row.try_get::<i64, _>("tuples_read").ok()),
+                    );
+                    obj.insert(
+                        "tuples_fetched".to_string(),
+                        serde_json::json!(row.try_get::<i64, _>("tuples_fetched").ok()),
+                    );
                     results.push(JsonValue::Object(obj));
                 }
 
@@ -524,37 +901,40 @@ impl DbPool {
 
     pub async fn execute_sql(&self, sql: &str) -> Result<JsonValue, String> {
         use std::time::Instant;
-        
+
         match self {
             DbPool::Postgres(pool) => {
                 let start_time = Instant::now();
-                
+
                 // Determine if it's a SELECT query or a mutation query
                 let normalized_sql = sql.trim().to_uppercase();
-                let is_select = normalized_sql.starts_with("SELECT") || 
-                               normalized_sql.starts_with("WITH") ||
-                               normalized_sql.starts_with("TABLE") ||
-                               normalized_sql.starts_with("VALUES");
-                
+                let is_select = normalized_sql.starts_with("SELECT")
+                    || normalized_sql.starts_with("WITH")
+                    || normalized_sql.starts_with("TABLE")
+                    || normalized_sql.starts_with("VALUES");
+
                 if is_select {
                     // Execute SELECT query and return rows
-                    let rows = sqlx::query(sql)
+                    // Use raw SQL to bypass prepared statement caching
+                    use sqlx::postgres::PgRow;
+                    let rows: Vec<PgRow> = sqlx::raw_sql(sql)
                         .fetch_all(pool)
                         .await
                         .map_err(|e| e.to_string())?;
-                    
+
                     let execution_time = start_time.elapsed().as_millis() as i64;
-                    
+
                     // Get column names from the first row if available
                     let columns: Vec<String> = if !rows.is_empty() {
-                        rows[0].columns()
+                        rows[0]
+                            .columns()
                             .iter()
                             .map(|col| col.name().to_string())
                             .collect()
                     } else {
                         Vec::new()
                     };
-                    
+
                     // Convert rows to JSON arrays
                     let mut result_rows = Vec::new();
                     for row in &rows {
@@ -564,9 +944,11 @@ impl DbPool {
                             let value = if let Ok(v) = row.try_get::<Option<String>, _>(col_name) {
                                 v.map(JsonValue::String).unwrap_or(JsonValue::Null)
                             } else if let Ok(v) = row.try_get::<Option<i32>, _>(col_name) {
-                                v.map(|n| JsonValue::Number(n.into())).unwrap_or(JsonValue::Null)
+                                v.map(|n| JsonValue::Number(n.into()))
+                                    .unwrap_or(JsonValue::Null)
                             } else if let Ok(v) = row.try_get::<Option<i64>, _>(col_name) {
-                                v.map(|n| JsonValue::Number(n.into())).unwrap_or(JsonValue::Null)
+                                v.map(|n| JsonValue::Number(n.into()))
+                                    .unwrap_or(JsonValue::Null)
                             } else if let Ok(v) = row.try_get::<Option<f32>, _>(col_name) {
                                 v.and_then(|n| serde_json::Number::from_f64(n as f64))
                                     .map(JsonValue::Number)
@@ -591,7 +973,7 @@ impl DbPool {
                         }
                         result_rows.push(JsonValue::Array(row_data));
                     }
-                    
+
                     Ok(serde_json::json!({
                         "columns": columns,
                         "rows": result_rows,
@@ -600,14 +982,15 @@ impl DbPool {
                     }))
                 } else {
                     // Execute mutation query (INSERT, UPDATE, DELETE, etc.)
-                    let result = sqlx::query(sql)
+                    // Use raw SQL to bypass prepared statement caching
+                    let result = sqlx::raw_sql(sql)
                         .execute(pool)
                         .await
                         .map_err(|e| e.to_string())?;
-                    
+
                     let execution_time = start_time.elapsed().as_millis() as i64;
                     let affected_rows = result.rows_affected();
-                    
+
                     Ok(serde_json::json!({
                         "columns": [],
                         "rows": [],
@@ -616,12 +999,8 @@ impl DbPool {
                     }))
                 }
             }
-            DbPool::MySql(_pool) => {
-                Err("MySQL execute_sql not implemented yet".to_string())
-            }
-            DbPool::Sqlite(_pool) => {
-                Err("SQLite execute_sql not implemented yet".to_string())
-            }
+            DbPool::MySql(_pool) => Err("MySQL execute_sql not implemented yet".to_string()),
+            DbPool::Sqlite(_pool) => Err("SQLite execute_sql not implemented yet".to_string()),
         }
     }
 }

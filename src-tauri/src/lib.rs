@@ -5,7 +5,7 @@ use tauri::{command, Manager, State, TitleBarStyle, WebviewUrl, WebviewWindowBui
 use tokio::sync::RwLock;
 
 mod database;
-use database::legacy::{DbPool, TableData, TableInfo, TableInsert, TableUpdate, ColumnSchema};
+use database::legacy::{DbPool, TableData, TableInfo, TableInsert, TableUpdate, ColumnSchema, EnumInfo};
 
 #[command]
 async fn open_connection_window(app: tauri::AppHandle) -> Result<(), String> {
@@ -230,6 +230,20 @@ async fn execute_sql(
     }
 }
 
+#[command]
+async fn get_enums(
+    connection_id: String,
+    connections: State<'_, DbConnections>,
+) -> Result<Vec<EnumInfo>, String> {
+    let conns = connections.read().await;
+    
+    if let Some(pool) = conns.get(&connection_id) {
+        pool.get_enums().await
+    } else {
+        Err(format!("Connection not found: {}", connection_id))
+    }
+}
+
 // GOAT
 // https://github.com/tauri-apps/tauri/issues/4316
 pub fn run() {
@@ -251,7 +265,8 @@ pub fn run() {
             get_database_stats,
             get_table_sizes,
             get_index_usage,
-            execute_sql
+            execute_sql,
+            get_enums
         ])
         .setup(|app| {
             let win_builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())

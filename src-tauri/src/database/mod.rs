@@ -3,6 +3,7 @@ pub mod types;
 pub mod error;
 pub mod postgres;
 mod legacy_impl;
+mod enums;
 
 use async_trait::async_trait;
 use serde_json::Value as JsonValue;
@@ -276,4 +277,7 @@ pub mod legacy {
         TableUpdate,
         ColumnSchema,
     };
+    
+    // Re-export enum types
+    pub use super::enums::EnumInfo;
 }

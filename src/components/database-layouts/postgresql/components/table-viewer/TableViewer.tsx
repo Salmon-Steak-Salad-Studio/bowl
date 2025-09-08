@@ -75,6 +75,7 @@ const TableViewer: React.FC<TableViewerProps> = ({ tableName, tableSchema, data,
         {activeTab === 'content' && (
           <ContentView
             tableName={tableName}
+            tableSchema={tableSchema}
             data={data}
             loading={loading}
             connectionId={connectionId}

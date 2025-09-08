@@ -27,6 +27,7 @@ interface ColumnSchema {
 
 interface ContentViewProps {
   tableName: string;
+  tableSchema?: string;
   data?: TableData | null;
   loading?: boolean;
   connectionId?: string;
@@ -46,7 +47,7 @@ interface NewRow {
   isNew: boolean;
 }
 
-const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, connectionId, onRefresh }) => {
+const ContentView: React.FC<ContentViewProps> = ({ tableName, tableSchema, data, loading, connectionId, onRefresh }) => {
   const [editedCells, setEditedCells] = useState<Map<string, EditedCell>>(new Map());
   const [newRows, setNewRows] = useState<NewRow[]>([]);
   const [showPreview, setShowPreview] = useState(false);
@@ -71,6 +72,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, data, loading, con
             invoke<any>('get_table_data', {
               connectionId: connectionId,
               tableName: tableName,
+              tableSchema: tableSchema,
               limit: DISPLAY_ROWS
             }),
             invoke<ColumnSchema[]>('get_table_schema', {
