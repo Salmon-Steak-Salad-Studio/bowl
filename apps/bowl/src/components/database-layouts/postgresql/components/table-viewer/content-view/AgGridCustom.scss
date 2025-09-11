@@ -77,29 +77,77 @@
     align-items: center;
 
     &.ag-cell-editing {
-      background: var(--bg-tertiary);
-      border: 2px solid var(--primary) !important;
-      border-radius: var(--radius-sm);
-      padding: 2px 4px;
+      // Excel-like editing: no visible changes to the cell appearance
+      background: transparent;
+      border: 1px solid var(--border-secondary) !important;
+      border-bottom: 1px solid var(--border-secondary) !important;
+      border-radius: 0;
+      padding: var(--spacing-xs) var(--spacing-sm);
+      position: relative;
+
+      // Force left alignment for all cells in edit mode
+      text-align: left !important;
+      justify-content: flex-start !important;
+
+      // Add subtle focus indicator
+      &::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        border: 2px solid var(--primary);
+        border-radius: 2px;
+        pointer-events: none;
+        z-index: 1;
+      }
     }
   }
 
-  // Cell editor styles
+  // Cell editor styles - Make completely invisible
   .ag-cell-editor {
-    background: var(--bg-tertiary);
-    border: 2px solid var(--primary);
-    border-radius: var(--radius-sm);
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    z-index: 2;
 
     input,
     textarea,
     select {
-      background: transparent;
-      color: var(--text-primary);
-      font-size: 13px;
-      padding: 2px 4px;
-      outline: none;
-      font-family: inherit;
-      border: none;
+      background: transparent !important;
+      color: var(--text-primary) !important;
+      font-size: 13px !important;
+      padding: var(--spacing-xs) var(--spacing-sm) !important;
+      outline: none !important;
+      font-family: inherit !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      width: 100% !important;
+      height: 100% !important;
+      margin: 0 !important;
+      position: absolute !important;
+      top: 0 !important;
+      left: 0 !important;
+
+      // Force left alignment for all editing inputs
+      text-align: left !important;
+
+      &:focus {
+        outline: none !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
     }
   }
 
@@ -121,17 +169,43 @@
   }
 
   // Number columns
-  .ag-cell.numberColumn {
+  .ag-cell.numberColumn,
+  .ag-cell.numberCell {
     justify-content: flex-end;
     color: var(--info);
     font-family: var(--font-mono);
+    text-align: right;
+
+    // Force left alignment when editing
+    &.ag-cell-editing {
+      justify-content: flex-start !important;
+      text-align: left !important;
+    }
+    
+    // Ensure editor uses left alignment
+    .ag-cell-editor input {
+      text-align: left !important;
+    }
   }
 
   // Boolean columns
-  .ag-cell.booleanColumn {
+  .ag-cell.booleanColumn,
+  .ag-cell.booleanCell {
     justify-content: flex-end;
     color: var(--success);
     font-weight: 500;
+    text-align: right;
+
+    // Force left alignment when editing
+    &.ag-cell-editing {
+      justify-content: flex-start !important;
+      text-align: left !important;
+    }
+    
+    // Ensure editor uses left alignment
+    .ag-cell-editor input {
+      text-align: left !important;
+    }
   }
 
   // Null values

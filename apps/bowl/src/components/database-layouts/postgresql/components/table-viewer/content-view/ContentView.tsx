@@ -545,8 +545,10 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, tableSchema, data,
               sortable: true,
               filter: true,
               editable: false,
-              // flex: 1,
-              // minWidth: 100
+              minWidth: 120,
+              width: 150,
+              suppressAutoSize: true,
+              suppressSizeToFit: true
             }}
             onGridReady={onGridReady}
             onCellEditingStopped={onCellEditingStopped}
@@ -559,6 +561,27 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, tableSchema, data,
             editType="singleCell"
             stopEditingWhenCellsLoseFocus={true}
             singleClickEdit={false}
+            tabToNextCell={(params) => {
+              // Excel-like behavior: Tab moves to next cell
+              if (params.nextCellPosition) {
+                return {
+                  rowIndex: params.nextCellPosition.rowIndex,
+                  column: params.nextCellPosition.column,
+                  rowPinned: params.nextCellPosition.rowPinned || null
+                };
+              }
+              return false;
+            }}
+            tabToNextHeader={(params) => {
+              // Allow header navigation with proper return type
+              if (params.backwards && params.previousHeaderPosition) {
+                return params.previousHeaderPosition;
+              }
+              if (!params.backwards && params.nextHeaderPosition) {
+                return params.nextHeaderPosition;
+              }
+              return false;
+            }}
             domLayout="normal"
           />
         </div>
