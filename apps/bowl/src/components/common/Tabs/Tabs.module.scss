@@ -1,0 +1,106 @@
+.tabs {
+  width: 100%;
+}
+
+.tabList {
+  display: flex;
+  border-bottom: 1px solid var(--border-primary);
+  background: var(--bg-secondary);
+  position: relative;
+  height: 32px; // Compact height for classic tabs
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  // padding: 0 var(--spacing-lg);
+  height: 32px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-primary);
+  border-bottom: none;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0; // Classic tab shape
+  color: var(--text-tertiary);
+  font-size: 12px;
+  font-weight: 500;
+  font-family: var(--font-primary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  position: relative;
+  margin-right: 2px;
+  margin-bottom: -1px; // Overlap with bottom border
+  text-transform: none;
+  letter-spacing: 0.1px;
+  user-select: none;
+
+  // First tab
+  &:first-child {
+    margin-left: var(--spacing-md);
+  }
+
+  &:hover:not(.disabled):not(.active) {
+    color: var(--text-secondary);
+    background: var(--bg-secondary);
+
+    .tabIcon {
+      color: var(--text-secondary);
+    }
+  }
+
+  &.active {
+    color: var(--text-primary);
+    background: var(--bg-primary);
+    border-color: var(--border-primary);
+    border-bottom-color: var(--bg-primary);
+    z-index: 2;
+
+    .tabIcon {
+      color: var(--text-primary);
+    }
+
+    // Connect with content area
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: -1px;
+      right: -1px;
+      height: 2px;
+      background: var(--bg-primary);
+    }
+  }
+
+  &.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    color: var(--text-muted);
+
+    .tabIcon {
+      opacity: 0.5;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+}
+
+.tabIcon {
+  width: 14px;
+  height: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color var(--transition-fast);
+
+  svg {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.tabLabel {
+  white-space: nowrap;
+  font-weight: 500;
+}
