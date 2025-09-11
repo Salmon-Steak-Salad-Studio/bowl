@@ -1,7 +1,7 @@
 import React, { ReactNode } from 'react';
 import styles from './DatabaseLayout.module.scss';
-import { DatabaseConnection } from '../../../types/database';
-import { UseDatabaseLayoutReturn } from '../../../hooks/useDatabaseLayout';
+import { DatabaseConnection } from '@/types/database';
+import { UseDatabaseLayoutReturn } from '@/hooks/useDatabaseLayout';
 
 export interface DatabaseLayoutWrapperProps {
   connection: DatabaseConnection;

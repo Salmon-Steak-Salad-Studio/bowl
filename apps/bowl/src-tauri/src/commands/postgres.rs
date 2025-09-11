@@ -3,6 +3,8 @@ use std::sync::Arc;
 use tauri::{command, State};
 use tokio::sync::RwLock;
 use tokio_postgres::{Client, NoTls};
+use postgres_native_tls::MakeTlsConnector;
+use native_tls::TlsConnector;
 
 use crate::database::{
     types::{TableData, TableInfo, TableInsert, TableUpdate, TableDelete, TableBatchOperations, ColumnSchema},
@@ -19,9 +21,70 @@ pub type DbConnections = Arc<RwLock<HashMap<String, String>>>;
 
 // Helper function to create a new client for each request
 async fn create_client(url: &str) -> Result<(Client, tokio::task::JoinHandle<()>), String> {
+    // Check if SSL is required from the URL query parameters
+    let needs_ssl = url.contains("sslmode=require") || url.contains("sslmode=prefer") || url.contains("ssl=true");
+    
+    // Clean URL by removing SSL-related query parameters that tokio-postgres doesn't understand
+    let cleaned_url = clean_postgres_url(url);
+    
+    if needs_ssl {
+        create_ssl_client(&cleaned_url).await
+    } else {
+        create_no_ssl_client(&cleaned_url).await
+    }
+}
+
+// Remove SSL-related query parameters from PostgreSQL URL
+fn clean_postgres_url(url: &str) -> String {
+    if let Some(question_mark_pos) = url.find('?') {
+        let base_url = &url[..question_mark_pos];
+        let query_string = &url[question_mark_pos + 1..];
+        
+        // Filter out SSL-related parameters
+        let cleaned_params: Vec<&str> = query_string
+            .split('&')
+            .filter(|param| {
+                !param.starts_with("sslmode=") && 
+                !param.starts_with("ssl=") &&
+                !param.starts_with("sslcert=") &&
+                !param.starts_with("sslkey=") &&
+                !param.starts_with("sslrootcert=")
+            })
+            .collect();
+        
+        if cleaned_params.is_empty() {
+            base_url.to_string()
+        } else {
+            format!("{}?{}", base_url, cleaned_params.join("&"))
+        }
+    } else {
+        url.to_string()
+    }
+}
+
+async fn create_ssl_client(url: &str) -> Result<(Client, tokio::task::JoinHandle<()>), String> {
+    // Create TLS connector
+    let tls_connector = TlsConnector::new()
+        .map_err(|e| format!("Failed to create TLS connector: {}", e))?;
+    
+    let postgres_tls_connector = MakeTlsConnector::new(tls_connector);
+    let (client, connection) = tokio_postgres::connect(url, postgres_tls_connector)
+        .await
+        .map_err(|e| format!("Connection failed: {}", e))?;
+
+    let connection_handle = tokio::spawn(async move {
+        if let Err(e) = connection.await {
+            eprintln!("Connection error: {}", e);
+        }
+    });
+
+    Ok((client, connection_handle))
+}
+
+async fn create_no_ssl_client(url: &str) -> Result<(Client, tokio::task::JoinHandle<()>), String> {
     let (client, connection) = tokio_postgres::connect(url, NoTls)
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| format!("Connection failed: {}", e))?;
 
     let connection_handle = tokio::spawn(async move {
         if let Err(e) = connection.await {

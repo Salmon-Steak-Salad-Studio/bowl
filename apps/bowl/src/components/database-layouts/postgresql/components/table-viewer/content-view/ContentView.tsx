@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import styles from './ContentView.module.scss';
 import { invoke } from '@tauri-apps/api/core';
-import { useStatus } from '../../../../../../stores/statusStore';
+import { useStatus } from '@/stores/statusStore';
 import { AgGridReact } from 'ag-grid-react';
 import { ColDef, GridApi, GridReadyEvent, CellEditingStoppedEvent, RowDragEndEvent, CellClickedEvent, CellDoubleClickedEvent, ModuleRegistry, AllCommunityModule } from 'ag-grid-community';
 import 'ag-grid-community/styles/ag-grid.css';
-import './ag-grid-theme-custom.scss';
+import './AgGridCustom.scss';
 
 // Register AG-Grid modules
 ModuleRegistry.registerModules([AllCommunityModule]);

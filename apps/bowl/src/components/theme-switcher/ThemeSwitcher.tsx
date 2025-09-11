@@ -1,5 +1,5 @@
 import React from 'react';
-import { useThemeStore, ThemeMode } from '../../stores/themeStore';
+import { useThemeStore, ThemeMode } from '@/stores/themeStore';
 import styles from './ThemeSwitcher.module.scss';
 
 const ThemeSwitcher: React.FC = () => {

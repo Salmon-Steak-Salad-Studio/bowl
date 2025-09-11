@@ -1,5 +1,5 @@
 import { SiMongodb, SiMysql, SiPostgresql, SiRedis, SiSqlite } from 'react-icons/si';
-import { DatabaseConnection, DatabaseType } from '../../types/database';
+import { DatabaseConnection, DatabaseType } from '@/types/database';
 import styles from './Sidebar.module.scss';
 
 

@@ -53,7 +53,8 @@ export default defineConfig(function () { return __awaiter(void 0, void 0, void 
                 build: {
                     rollupOptions: {
                         input: {
-                            main: resolve(__dirname, 'index.html')
+                            main: resolve(__dirname, 'index.html'),
+                            connection: resolve(__dirname, 'src/windows/connection/connection.html')
                         }
                     }
                 },

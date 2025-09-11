@@ -12,11 +12,10 @@ import {
 } from 'react-icons/fi';
 import { TiMediaEject } from 'react-icons/ti';
 import { DatabaseLayoutWrapper } from '../base/DatabaseLayoutWrapper';
-import { useDatabaseLayout } from '../../../hooks/useDatabaseLayout';
+import { useDatabaseLayout } from '@/hooks/useDatabaseLayout';
 import SchemaExplorer from './components/SchemaExplorer';
-import QueryEditor from './components/QueryEditor';
 import Dashboard from './dashboard/Dashboard';
-import { useRightPanelStore } from '../../../stores/rightPanelStore';
+import { useRightPanelStore } from '@/stores/rightPanelStore';
 import {
   DatabaseLayoutProps,
   ViewMode,
@@ -25,8 +24,9 @@ import {
   QueryResult
 } from '../base/types';
 import styles from './PostgreSQLLayout.module.scss';
-import Button from '../../button/Button';
+import Button from '@/components/button/Button';
 import TableViewer from './components/table-viewer/TableViewer';
+import QueryEditor from './components/query-editor/QueryEditor';
 
 
 const PostgreSQLLayout: React.FC<DatabaseLayoutProps> = ({ connection, onDisconnect, onRefresh }) => {

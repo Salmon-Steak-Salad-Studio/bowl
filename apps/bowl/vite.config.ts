@@ -19,7 +19,8 @@ export default defineConfig(async () => ({
   build: {
     rollupOptions: {
       input: {
-        main: resolve(__dirname, 'index.html')
+        main: resolve(__dirname, 'index.html'),
+        connection: resolve(__dirname, 'src/windows/connection/connection.html')
       }
     }
   },

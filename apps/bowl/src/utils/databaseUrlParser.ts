@@ -5,6 +5,14 @@ export function parseDatabaseUrl(url: string): Partial<ConnectionFormData> | nul
     // Remove trailing slashes and spaces
     url = url.trim().replace(/\/+$/, '');
 
+    // Separate base URL from query parameters
+    const [baseUrl, queryString] = url.split('?');
+    const hasSSL = queryString ? (
+      queryString.includes('ssl=true') || 
+      queryString.includes('sslmode=require') ||
+      queryString.includes('sslmode=prefer')
+    ) : false;
+
     // PostgreSQL: postgresql://username:password@host:port/database
     // MySQL: mysql://username:password@host:port/database
     // MongoDB: mongodb://username:password@host:port/database
@@ -12,15 +20,15 @@ export function parseDatabaseUrl(url: string): Partial<ConnectionFormData> | nul
     // SQLite: sqlite:///path/to/database.db or sqlite:///:memory:
 
     const patterns = {
-      postgresql: /^postgres(?:ql)?:\/\/(?:([^:]+):([^@]+)@)?([^:\/]+)(?::(\d+))?(?:\/(.+))?$/i,
-      mysql: /^mysql:\/\/(?:([^:]+):([^@]+)@)?([^:\/]+)(?::(\d+))?(?:\/(.+))?$/i,
-      mongodb: /^mongodb(?:\+srv)?:\/\/(?:([^:]+):([^@]+)@)?([^:\/]+)(?::(\d+))?(?:\/(.+))?$/i,
+      postgresql: /^postgres(?:ql)?:\/\/(?:([^:]+):([^@]+)@)?([^:\/]+)(?::(\d+))?(?:\/([^?]+))?$/i,
+      mysql: /^mysql:\/\/(?:([^:]+):([^@]+)@)?([^:\/]+)(?::(\d+))?(?:\/([^?]+))?$/i,
+      mongodb: /^mongodb(?:\+srv)?:\/\/(?:([^:]+):([^@]+)@)?([^:\/]+)(?::(\d+))?(?:\/([^?]+))?$/i,
       redis: /^redis:\/\/(?:([^:]+):([^@]+)@)?([^:\/]+)(?::(\d+))?(?:\/(\d+))?$/i,
       sqlite: /^sqlite:\/\/(.+)$/i
     };
 
     for (const [dbType, pattern] of Object.entries(patterns)) {
-      const match = url.match(pattern);
+      const match = baseUrl.match(pattern);
       if (match) {
         const type = dbType as DatabaseType;
 
@@ -42,15 +50,15 @@ export function parseDatabaseUrl(url: string): Partial<ConnectionFormData> | nul
           port: port || DEFAULT_PORTS[type].toString(),
           database: database || '',
           url,
-          ssl: url.includes('ssl=true') || url.includes('sslmode=require')
+          ssl: hasSSL
         };
       }
     }
 
     // If no pattern matches, try to detect type from common formats
-    if (url.includes('@')) {
+    if (baseUrl.includes('@')) {
       // Format: username:password@host:port/database
-      const parts = url.split('@');
+      const parts = baseUrl.split('@');
       if (parts.length === 2) {
         const [userInfo, hostInfo] = parts;
         const [username, password] = userInfo.split(':');
@@ -64,7 +72,8 @@ export function parseDatabaseUrl(url: string): Partial<ConnectionFormData> | nul
           host: host || 'localhost',
           port: port || '5432',
           database: database || '',
-          url: `postgresql://${url}`
+          url: `postgresql://${url}`,
+          ssl: hasSSL
         };
       }
     }

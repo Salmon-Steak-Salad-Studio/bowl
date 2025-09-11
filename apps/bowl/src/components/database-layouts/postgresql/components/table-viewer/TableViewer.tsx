@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import styles from './TableViewer.module.scss';
-import StructureView from './StructureView';
-import ContentView from './ContentView';
-import { Tab, Tabs } from '../../../../common/Tabs';
+import StructureView from './structure-view/StructureView';
+import ContentView from './content-view/ContentView';
+import Tabs, { Tab } from '@/components/common/tabs/Tabs';
 
 interface TableData {
   columns: string[];

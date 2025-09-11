@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { DatabaseConnection } from '../../../types/database';
+import { DatabaseConnection } from '@/types/database';
 
 // Database types
 export type DatabaseType = 'postgresql' | 'mysql' | 'sqlite' | 'mongodb' | 'redis';

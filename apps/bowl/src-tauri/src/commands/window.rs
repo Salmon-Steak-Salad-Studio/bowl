@@ -11,7 +11,7 @@ pub async fn open_connection_window(app: tauri::AppHandle) -> Result<(), String>
     let _window = WebviewWindowBuilder::new(
         &app,
         "connection",
-        WebviewUrl::App("windows/connection/connection.html".into()),
+        WebviewUrl::App("src/windows/connection/connection.html".into()),
     )
     .hidden_title(true)
     .inner_size(650.0, 700.0)

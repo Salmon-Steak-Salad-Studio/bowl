@@ -8,7 +8,7 @@ import {
   QueryResult,
   DatabaseType,
 } from './types';
-import { DatabaseConnection } from '../../../types/database';
+import { DatabaseConnection } from '@/types/database';
 
 const DatabaseLayoutContextInstance = createContext<DatabaseLayoutContext | null>(null);
 

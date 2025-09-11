@@ -1,6 +1,6 @@
 import React from 'react';
 import { DatabaseType } from './base/types';
-import { DatabaseConnection } from '../../types/database';
+import { DatabaseConnection } from '@/types/database';
 import PostgreSQLLayout from './postgresql/PostgreSQLLayout';
 // import MongoDBLayout from './mongodb/MongoDBLayout';
 import RedisLayout from './redis/RedisLayout';

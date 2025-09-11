@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { SidebarStructure, SidebarSection } from '../../base/types';
+import { SidebarStructure, SidebarSection } from '@/components/database-layouts/base/types';
 import { FiSearch, FiChevronDown, FiChevronRight } from 'react-icons/fi';
 import styles from './SchemaExplorer.module.scss';
 
