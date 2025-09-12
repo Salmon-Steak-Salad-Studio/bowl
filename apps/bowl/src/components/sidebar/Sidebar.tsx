@@ -40,7 +40,7 @@ const Sidebar: React.FC<SidebarProps> = ({
         {connections.map((connection) => (
           <button
             key={connection.id}
-            className={`${styles.connectionTab} ${activeConnectionId === connection.id ? styles.active : ''}`}
+            className={`${styles.connectionTab} ${activeConnectionId === connection.id ? styles.active : ''} ${connection.isConnected === false ? styles.disconnected : ''}`}
             onClick={() => onConnectionSelect(connection.id)}
             title={connection.name}
           >

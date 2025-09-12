@@ -22,6 +22,8 @@ const ContentView: React.FC<ContentViewProps> = ({
   connectionId,
   onRefresh
 }) => {
+  console.log('ContentView props:', { tableName, tableSchema, data, loading, connectionId });
+  
   // Data management
   const { tableData, isLoading, columnSchemas } = useTableData({
     tableName,
@@ -31,6 +33,8 @@ const ContentView: React.FC<ContentViewProps> = ({
     connectionId,
     onRefresh
   });
+
+  console.log('ContentView useTableData result:', { tableData, isLoading, columnSchemas });
 
   // Editing functionality
   const {
@@ -72,7 +76,16 @@ const ContentView: React.FC<ContentViewProps> = ({
     );
   }
 
+  console.log('ContentView render condition check:', {
+    tableData,
+    hasTableData: !!tableData,
+    hasRows: tableData?.rows,
+    rowsLength: tableData?.rows?.length,
+    shouldShowEmpty: !tableData || !tableData.rows || tableData.rows.length === 0
+  });
+
   if (!tableData || !tableData.rows || tableData.rows.length === 0) {
+    console.log('ContentView: Showing empty state');
     return (
       <div className={styles.emptyState}>
         <svg width="64" height="64" viewBox="0 0 24 24" fill="none">
@@ -86,6 +99,8 @@ const ContentView: React.FC<ContentViewProps> = ({
       </div>
     );
   }
+
+  console.log('ContentView: Showing table content with data:', tableData);
 
   return (
     <div className={styles.contentView}>

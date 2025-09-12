@@ -33,7 +33,13 @@ pub fn run() {
             commands::postgres::get_table_sizes,
             commands::postgres::get_index_usage,
             commands::postgres::execute_sql,
-            commands::postgres::get_enums
+            commands::postgres::get_enums,
+            commands::postgres::test_database_connection,
+            // connection storage
+            commands::connection_storage::load_connections_from_storage,
+            commands::connection_storage::save_connection_to_storage,
+            commands::connection_storage::delete_connection_from_storage,
+            commands::connection_storage::update_connection_status
         ])
         .setup(|app| {
             let win_builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())

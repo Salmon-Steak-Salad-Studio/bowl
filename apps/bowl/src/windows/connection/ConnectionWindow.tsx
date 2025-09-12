@@ -3,6 +3,7 @@ import { DatabaseType, ConnectionFormData, DEFAULT_PORTS } from '../../types/dat
 import { parseDatabaseUrl, buildDatabaseUrl } from '../../utils/databaseUrlParser';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { emit, once } from '@tauri-apps/api/event';
+import { invoke } from '@tauri-apps/api/core';
 import styles from './ConnectionWindow.module.scss';
 import WindowTitleBar from '../../components/titlebar/TitleBar';
 
@@ -113,15 +114,26 @@ const ConnectionWindow: React.FC = () => {
     setIsTesting(true);
     setTestResult(null);
 
-    // Simulate connection test (in real app, this would call backend)
-    setTimeout(() => {
-      const success = Math.random() > 0.3; // 70% success rate for demo
-      setTestResult({
-        success,
-        message: success ? 'Connection successful!' : 'Failed to connect. Please check your credentials.'
+    try {
+      // Build database URL for testing
+      const testUrl = formData.url || buildDatabaseUrl(formData);
+      
+      const result = await invoke<string>('test_database_connection', {
+        databaseUrl: testUrl
       });
+
+      setTestResult({
+        success: true,
+        message: result
+      });
+    } catch (error) {
+      setTestResult({
+        success: false,
+        message: typeof error === 'string' ? error : 'Failed to connect. Please check your credentials.'
+      });
+    } finally {
       setIsTesting(false);
-    }, 1500);
+    }
   };
 
   const handleClose = async () => {

@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use tauri::{command, State};
 use tokio::sync::RwLock;
-use tokio_postgres::{Client, NoTls};
+use tokio_postgres::{Client, NoTls, connect};
 use postgres_native_tls::{MakeTlsConnector, TlsConnector as PgTlsConnector};
 use native_tls::TlsConnector as NativeTlsConnector;
 use deadpool_postgres::{Config, Pool, PoolError, Runtime};
@@ -53,9 +53,13 @@ async fn create_connection_pool(database_url: &str) -> Result<Pool, String> {
         let cleaned_url = clean_postgres_url_for_no_ssl(database_url);
         config.url = Some(cleaned_url);
         
+        // Configure connection pool for better Docker compatibility
         config.manager = Some(deadpool_postgres::ManagerConfig {
             recycling_method: deadpool_postgres::RecyclingMethod::Fast,
         });
+        
+        // Set smaller pool size and shorter timeouts for Docker/local development  
+        config.pool = Some(deadpool_postgres::PoolConfig::new(5)); // Reduce pool size to 5
         
         let pool = config.create_pool(Some(Runtime::Tokio1), NoTls)
             .map_err(|e| format!("Failed to create NoTLS pool: {}", e))?;
@@ -121,15 +125,13 @@ fn clean_postgres_url_for_ssl(url: &str) -> String {
     }
 }
 
-// Ensure sslmode=disable is set for NoTls connections  
+// Ensure sslmode=disable is set for NoTls connections with Docker-friendly timeouts
 fn clean_postgres_url_for_no_ssl(url: &str) -> String {
-    println!("Cleaning URL for NoSSL: {}", url);
-    
     let result = if let Some(question_mark_pos) = url.find('?') {
         let base_url = &url[..question_mark_pos];
         let query_string = &url[question_mark_pos + 1..];
         
-        // Filter out existing SSL-related parameters and add sslmode=disable
+        // Filter out existing SSL-related parameters and connection timeouts
         let mut cleaned_params: Vec<String> = query_string
             .split('&')
             .filter(|param| {
@@ -137,21 +139,23 @@ fn clean_postgres_url_for_no_ssl(url: &str) -> String {
                 !param.starts_with("ssl=") &&
                 !param.starts_with("sslcert=") &&
                 !param.starts_with("sslkey=") &&
-                !param.starts_with("sslrootcert=")
+                !param.starts_with("sslrootcert=") &&
+                !param.starts_with("connect_timeout=")
             })
             .map(|s| s.to_string())
             .collect();
         
-        // Always add sslmode=disable for NoTls
+        // Add Docker-friendly connection parameters
         cleaned_params.push("sslmode=disable".to_string());
+        cleaned_params.push("connect_timeout=10".to_string());
+        cleaned_params.push("application_name=bowl_client".to_string());
         
         format!("{}?{}", base_url, cleaned_params.join("&"))
     } else {
-        // No query params, just add sslmode=disable
-        format!("{}?sslmode=disable", url)
+        // No query params, add Docker-friendly parameters
+        format!("{}?sslmode=disable&connect_timeout=10&application_name=bowl_client", url)
     };
     
-    println!("Cleaned NoSSL URL: {}", result);
     result
 }
 
@@ -190,19 +194,67 @@ pub async fn connect_database(
     database_url: String,
     connections: State<'_, DbConnections>,
 ) -> Result<String, String> {
-    // Create connection pool
-    let pool = create_connection_pool(&database_url).await?;
+    // Check if connection already exists
+    {
+        let conns = connections.read().await;
+        if let Some(existing_pool) = conns.get(&connection_id) {
+            // Test existing connection
+            match existing_pool.get().await {
+                Ok(client) => {
+                    match client.query("SELECT 1", &[]).await {
+                        Ok(_) => {
+                            // Existing connection is working, no need to create new one
+                            return Ok(format!("Already connected to database: {}", connection_id));
+                        }
+                        Err(_) => {
+                            // Connection is broken, will recreate below
+                        }
+                    }
+                }
+                Err(_) => {
+                    // Pool connection failed, will recreate below
+                }
+            }
+        }
+    }
+
+    println!("Creating new connection pool for: {}", database_url);
+
+    // Create new connection pool with retry logic
+    let pool = match create_connection_pool(&database_url).await {
+        Ok(pool) => pool,
+        Err(e) => {
+            println!("First connection attempt failed: {}", e);
+            
+            // For Docker PostgreSQL, try with explicit connection parameters
+            let retry_url = if database_url.starts_with("postgresql://") && !database_url.contains("sslmode") {
+                format!("{}?sslmode=disable&connect_timeout=10", database_url)
+            } else {
+                database_url.clone()
+            };
+            
+            println!("Retrying with modified URL: {}", retry_url);
+            create_connection_pool(&retry_url).await.map_err(|retry_e| {
+                format!("Connection failed after retry. Original error: {}. Retry error: {}", e, retry_e)
+            })?
+        }
+    };
 
     // Test connection by getting a client from the pool
-    let client = pool.get().await.map_err(|e| format!("Pool connection failed: {}", e))?;
+    let client = pool.get().await.map_err(|e| {
+        format!("Pool connection failed: {}. Check if PostgreSQL is running and accessible.", e)
+    })?;
 
     // Test basic query to ensure connection works
-    let _rows = client.query("SELECT 1", &[]).await.map_err(|e| e.to_string())?;
+    let _rows = client.query("SELECT 1", &[]).await.map_err(|e| {
+        format!("Database query test failed: {}. Connection established but database is not responding properly.", e)
+    })?;
 
     // Store pool for future connections
     let mut conns = connections.write().await;
     conns.insert(connection_id.clone(), pool);
 
+    println!("Successfully connected to database: {}", connection_id);
     Ok(format!("Connected to database: {}", connection_id))
 }
 
@@ -481,5 +533,34 @@ fn format_value_for_preview(value: &serde_json::Value) -> String {
         serde_json::Value::String(s) => format!("'{}'", s.replace('\'', "''")),
         serde_json::Value::Array(a) => format!("'{}'", serde_json::to_string(a).unwrap_or_default().replace('\'', "''")),
         serde_json::Value::Object(o) => format!("'{}'", serde_json::to_string(o).unwrap_or_default().replace('\'', "''"))
+    }
+}
+
+#[command]
+pub async fn test_database_connection(database_url: String) -> Result<String, String> {
+    // Try to create a connection without storing it
+    let cleaned_url = clean_postgres_url_for_no_ssl(&database_url);
+    println!("Testing connection with URL: {}", cleaned_url);
+
+    match connect(&cleaned_url, NoTls).await {
+        Ok((client, connection)) => {
+            // Spawn the connection task
+            tokio::spawn(async move {
+                if let Err(e) = connection.await {
+                    eprintln!("Connection error during test: {}", e);
+                }
+            });
+
+            // Try a simple query to verify the connection works
+            match client.simple_query("SELECT 1").await {
+                Ok(_) => Ok("Connection successful!".to_string()),
+                Err(e) => {
+                    Err(format!("Connection test failed: {}", e))
+                }
+            }
+        }
+        Err(e) => {
+            Err(format!("Failed to connect: {}", e))
+        }
     }
 }

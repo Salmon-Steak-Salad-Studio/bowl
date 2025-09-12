@@ -27,11 +27,17 @@ function App() {
   }, [colors]);
 
   useEffect(() => {
-    // Load saved connections from localStorage
-    const savedConnections = localStorage.getItem('dbConnections');
-    if (savedConnections) {
-      setConnections(JSON.parse(savedConnections));
-    }
+    // Load saved connections from Tauri storage
+    const loadConnections = async () => {
+      try {
+        const savedConnections = await invoke('load_connections_from_storage');
+        setConnections(savedConnections as DatabaseConnection[]);
+      } catch (error) {
+        console.error('Failed to load connections:', error);
+      }
+    };
+
+    loadConnections();
 
     // Listen for new connection events from the connection window
     const unlisten = listen<ConnectionFormData>('new-connection', (event) => {
@@ -53,7 +59,7 @@ function App() {
     }
   };
 
-  const handleSaveConnection = (formData: ConnectionFormData) => {
+  const handleSaveConnection = async (formData: ConnectionFormData) => {
     const newConnection: DatabaseConnection = {
       id: Date.now().toString(),
       name: formData.name,
@@ -65,24 +71,60 @@ function App() {
       password: formData.password,
       url: formData.url,
       ssl: formData.ssl,
-      createdAt: new Date()
+      createdAt: new Date(),
+      isConnected: false
     };
 
-    const updatedConnections = [...connections, newConnection];
-    setConnections(updatedConnections);
-    localStorage.setItem('dbConnections', JSON.stringify(updatedConnections));
-    setActiveConnectionId(newConnection.id);
+    try {
+      const updatedConnections = await invoke('save_connection_to_storage', {
+        connection: newConnection
+      }) as DatabaseConnection[];
+      setConnections(updatedConnections);
+      setActiveConnectionId(newConnection.id);
+    } catch (error) {
+      console.error('Failed to save connection:', error);
+      status.setError(`Failed to save connection: ${error}`);
+    }
   };
 
-  const handleConnectionSelect = (id: string) => {
-    setActiveConnectionId(id);
+  const handleConnectionSelect = async (id: string) => {
     const connection = connections.find(c => c.id === id);
-    if (connection) {
-      connection.lastConnected = new Date();
-      const updatedConnections = [...connections];
+    if (!connection) return;
+
+    // If selecting the same connection, just update UI state without reconnecting
+    if (activeConnectionId === id) {
+      return;
+    }
+
+    try {
+      // Disconnect previous connection if exists
+      if (activeConnectionId && activeConnectionId !== id) {
+        try {
+          await invoke('disconnect_database', {
+            connectionId: activeConnectionId
+          });
+          await invoke('update_connection_status', {
+            connectionId: activeConnectionId,
+            isConnected: false
+          });
+        } catch (error) {
+          console.warn('Failed to disconnect previous connection:', error);
+        }
+      }
+
+      // Set new active connection
+      setActiveConnectionId(id);
+
+      // Update connection status to connected
+      const updatedConnections = await invoke('update_connection_status', {
+        connectionId: id,
+        isConnected: true
+      }) as DatabaseConnection[];
       setConnections(updatedConnections);
-      localStorage.setItem('dbConnections', JSON.stringify(updatedConnections));
       status.setInfo(`Connected to ${connection.name}`);
+    } catch (error) {
+      console.error('Failed to update connection status:', error);
+      status.setError(`Failed to connect to ${connection.name}`);
     }
   };
 
@@ -107,7 +149,20 @@ function App() {
         {activeConnection ? (
           LayoutFactory.createLayout({
             connection: activeConnection,
-            onDisconnect: () => setActiveConnectionId(null)
+            onDisconnect: async () => {
+              try {
+                // Update connection status to disconnected
+                const updatedConnections = await invoke('update_connection_status', {
+                  connectionId: activeConnectionId,
+                  isConnected: false
+                }) as DatabaseConnection[];
+                setConnections(updatedConnections);
+                setActiveConnectionId(null);
+              } catch (error) {
+                console.error('Failed to update connection status:', error);
+                setActiveConnectionId(null);
+              }
+            }
           })
         ) : (
           <div className={styles.emptyState}>

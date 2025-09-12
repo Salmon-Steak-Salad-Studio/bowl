@@ -135,6 +135,27 @@
       background: white;
     }
   }
+
+  &.disconnected {
+    background: transparent;
+    border: 2px solid var(--border-primary);
+
+    &:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-hover);
+    }
+
+    &.active {
+      background: var(--primary);
+      color: white;
+      border: 2px solid var(--primary);
+
+      &:hover {
+        background: var(--primary-hover);
+        border-color: var(--primary-hover);
+      }
+    }
+  }
 }
 
 .indicator {

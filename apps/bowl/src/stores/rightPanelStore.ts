@@ -9,6 +9,7 @@ interface RightPanelState {
   setView: (view: RightPanelView) => void;
   showTable: (tableName: string, schema?: string) => void;
   showDashboard: () => void;
+  reset: () => void;
 }
 
 export const useRightPanelStore = create<RightPanelState>((set) => ({
@@ -26,5 +27,11 @@ export const useRightPanelStore = create<RightPanelState>((set) => ({
   
   showDashboard: () => set({
     view: 'dashboard',
+  }),
+  
+  reset: () => set({
+    view: 'table',
+    selectedTable: null,
+    selectedSchema: undefined,
   }),
 }));

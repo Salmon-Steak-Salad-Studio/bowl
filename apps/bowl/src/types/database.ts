@@ -13,6 +13,7 @@ export interface DatabaseConnection {
   ssl?: boolean;
   createdAt: Date;
   lastConnected?: Date;
+  isConnected?: boolean;
 }
 
 export interface ConnectionFormData {

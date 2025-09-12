@@ -47,6 +47,7 @@ const PostgreSQLLayout: React.FC<DatabaseLayoutProps> = ({ connection, onDisconn
   const selectedSchema = useRightPanelStore(state => state.selectedSchema);
   const showTable = useRightPanelStore(state => state.showTable);
   const showDashboard = useRightPanelStore(state => state.showDashboard);
+  const resetRightPanel = useRightPanelStore(state => state.reset);
 
   // PostgreSQL-specific data fetching
 
@@ -94,6 +95,9 @@ const PostgreSQLLayout: React.FC<DatabaseLayoutProps> = ({ connection, onDisconn
   useEffect(() => {
     const loadInitialData = async () => {
       try {
+        // Reset right panel state when connection changes
+        resetRightPanel();
+        
         // Build database URL
         const databaseUrl = connection.url ||
           `postgresql://${connection.username}:${connection.password}@${connection.host}:${connection.port}/${connection.database}`;
@@ -114,7 +118,14 @@ const PostgreSQLLayout: React.FC<DatabaseLayoutProps> = ({ connection, onDisconn
     };
 
     loadInitialData();
-  }, [connection, getCollections]);
+    
+    // Cleanup function to disconnect when component unmounts or connection changes
+    return () => {
+      // Don't disconnect here as it might be called during React strict mode double mounting
+      // The App component will handle disconnection when switching connections
+    };
+  }, [connection, getCollections, resetRightPanel]);
+
 
   // Event handlers
   const handleTableSelect = useCallback((schema: string, table: string) => {
