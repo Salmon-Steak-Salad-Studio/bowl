@@ -181,7 +181,7 @@
       justify-content: flex-start !important;
       text-align: left !important;
     }
-    
+
     // Ensure editor uses left alignment
     .ag-cell-editor input {
       text-align: left !important;
@@ -192,8 +192,6 @@
   .ag-cell.booleanColumn,
   .ag-cell.booleanCell {
     justify-content: flex-end;
-    color: var(--success);
-    font-weight: 500;
     text-align: right;
 
     // Force left alignment when editing
@@ -201,17 +199,109 @@
       justify-content: flex-start !important;
       text-align: left !important;
     }
-    
+
     // Ensure editor uses left alignment
     .ag-cell-editor input {
       text-align: left !important;
     }
+
+    // Style the cell content directly for boolean values
+    &.booleanTrue {
+      position: relative;
+
+      &::after {
+        content: 'TRUE';
+        font-weight: 600;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 2px 6px;
+        border-radius: 4px;
+        color: #ffffff;
+        background-color: #10b981;
+        display: inline-block;
+        min-width: 45px;
+        text-align: center;
+        position: absolute;
+        top: 50%;
+        right: 8px;
+        transform: translateY(-50%);
+      }
+
+      // Hide the original text
+      color: transparent;
+    }
+
+    &.booleanFalse {
+      position: relative;
+
+      &::after {
+        content: 'FALSE';
+        font-weight: 600;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 2px 6px;
+        border-radius: 4px;
+        color: #ffffff;
+        background-color: #ef4444;
+        display: inline-block;
+        min-width: 45px;
+        text-align: center;
+        position: absolute;
+        top: 50%;
+        right: 8px;
+        transform: translateY(-50%);
+      }
+
+      // Hide the original text
+      color: transparent;
+    }
+  }
+
+  // Null values styling inside AG-Grid
+  .nullValue {
+    color: var(--text-muted);
+    font-style: italic;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    opacity: 0.7;
+  }
+
+  // Number values styling inside AG-Grid
+  .numberValue {
+    color: var(--info);
+    font-family: var(--font-mono);
+    font-weight: 500;
+  }
+
+  // Date values styling inside AG-Grid
+  .dateValue {
+    color: var(--primary);
+    font-family: var(--font-mono);
   }
 
   // Null values
-  .ag-cell.nullValue {
-    color: var(--text-muted);
-    font-style: italic;
+  .ag-cell.nullCell {
+    // position: relative;
+
+    &::after {
+      content: 'NULL';
+      color: var(--text-muted);
+      font-style: italic;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      opacity: 0.7;
+      position: absolute;
+      top: 50%;
+      left: 8px;
+      transform: translateY(-50%);
+    }
+
+    // Hide the original text
+    color: transparent;
   }
 
   // Modified cells
@@ -229,12 +319,11 @@
     }
   }
 
-  // Empty rows
-  .ag-row.emptyRow {
-    opacity: 0.3;
+  // New rows from editing
+  .ag-row.newRowCell {
+    background: var(--new-row);
 
     &:hover {
-      opacity: 0.5;
       background: var(--bg-hover);
     }
   }

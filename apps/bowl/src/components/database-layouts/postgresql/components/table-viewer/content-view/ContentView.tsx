@@ -203,7 +203,7 @@ const ContentView: React.FC<ContentViewProps> = ({
 
       {/* AG-Grid Table */}
       <div className={styles.tableContainer}>
-        <div className="ag-theme-custom" style={{ height: '100%', width: '100%', minWidth: '100%', display: 'flex', flexDirection: 'column' }}>
+        <div className="ag-theme-custom" style={{ height: '100%', width: '100%', minHeight: '400px', display: 'flex', flexDirection: 'column' }}>
           <AgGridReact
             ref={undefined}
             theme="legacy"

@@ -105,15 +105,20 @@ export const useAgGridConfig = ({
           const classes = [];
           
           if (params.value === null || params.value === undefined) {
-            classes.push('nullValue');
+            classes.push('nullCell');
           }
           
           if (isNumeric) {
-            classes.push('numberColumn');
+            classes.push('numberCell');
           }
           
           if (isBoolean) {
-            classes.push('booleanColumn');
+            classes.push('booleanCell');
+            if (params.value === true) {
+              classes.push('booleanTrue');
+            } else if (params.value === false) {
+              classes.push('booleanFalse');
+            }
           }
           
           // Check if this cell is edited
@@ -125,17 +130,17 @@ export const useAgGridConfig = ({
           
           // Check if this is a new row
           if (params.data?.__isNew) {
-            classes.push('newRow');
+            classes.push('newRowCell');
           }
           
           return classes.join(' ');
         },
         valueFormatter: (params) => {
           if (params.value === null || params.value === undefined) {
-            return '(null)';
+            return 'NULL';
           }
           if (typeof params.value === 'boolean') {
-            return params.value ? 'true' : 'false';
+            return params.value ? 'TRUE' : 'FALSE';
           }
           return params.value;
         }
@@ -170,22 +175,9 @@ export const useAgGridConfig = ({
       return rowObj;
     });
 
-    // Add empty rows for new entries
-    const emptyRows = Array.from({ length: 5 }, (_, index) => {
-      const rowObj: any = { 
-        __isEmpty: true,
-        __isNew: true,
-        __rowIndex: (tableData?.rows.length || 0) + newRows.length + index
-      };
-      
-      tableData?.columns.forEach((col) => {
-        rowObj[col] = null;
-      });
-      
-      return rowObj;
-    });
-
-    return [...existingRows, ...newRowsData, ...emptyRows];
+    // Don't add empty rows - they cause unnecessary null displays
+    // Empty rows will be handled by the editing functionality when needed
+    return [...existingRows, ...newRowsData];
   }, [tableData, editedCells, newRows]);
 
   const gridConfig = {
@@ -201,21 +193,38 @@ export const useAgGridConfig = ({
       suppressAutoSize: true,
       suppressSizeToFit: false
     },
+    // UI Components
+    statusBar: {
+      statusPanels: [
+        { statusPanel: 'agTotalRowCountComponent', align: 'left' },
+        { statusPanel: 'agFilteredRowCountComponent' },
+        { statusPanel: 'agSelectedRowCountComponent' },
+        { statusPanel: 'agAggregationComponent' },
+      ],
+    },
+    // Pagination
+    pagination: true,
+    paginationPageSize: 100,
+    paginationPageSizeSelector: [25, 50, 100, 200, 500],
+    // Grid behavior
     suppressHorizontalScroll: false,
     alwaysShowHorizontalScroll: false,
     suppressScrollOnNewData: true,
     ensureDomOrder: true,
+    // Event handlers
     onGridReady,
     onCellEditingStopped,
     onRowDragEnd,
     onCellClicked,
     onCellDoubleClicked,
+    // Selection and editing
     rowSelection: "single" as const,
     animateRows: true,
     rowDragManaged: true,
     editType: "singleCell" as const,
     stopEditingWhenCellsLoseFocus: true,
     singleClickEdit: false,
+    // Navigation
     tabToNextCell: (params: any) => {
       // Excel-like behavior: Tab moves to next cell
       if (params.nextCellPosition) {
@@ -237,7 +246,11 @@ export const useAgGridConfig = ({
       }
       return false;
     },
-    domLayout: "normal" as const
+    // Layout
+    domLayout: "normal" as const,
+    // Hide empty rows when no data
+    suppressNoRowsOverlay: false,
+    noRowsOverlayComponent: () => 'No data to display',
   };
 
   return {
