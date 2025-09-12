@@ -239,6 +239,12 @@
     }
   }
 
+  // Completely disable elastic scrolling for all AG-Grid containers
+  * {
+    overscroll-behavior: none !important;
+    -webkit-overflow-scrolling: auto !important;
+  }
+
   // Scrollbar styles
   .ag-body-horizontal-scroll,
   .ag-body-vertical-scroll {

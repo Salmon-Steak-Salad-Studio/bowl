@@ -297,9 +297,15 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, tableSchema, data,
   }, []);
 
   const onCellEditingStopped = useCallback((event: CellEditingStoppedEvent) => {
-    const { data, colDef, newValue, oldValue } = event;
-    const columnIndex = tableData?.columns.indexOf(colDef.field!) || 0;
+    const { data, colDef, oldValue } = event;
+    let { newValue } = event;
 
+    // Convert undefined to null for database compatibility
+    if (newValue === undefined) {
+      newValue = null;
+    }
+
+    const columnIndex = tableData?.columns.indexOf(colDef.field!) || 0;
     if (newValue === oldValue) return;
 
     if (data.__isNew) {
@@ -371,7 +377,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, tableSchema, data,
       })),
       inserts: newRows
         .filter(row => row.values.some(v => v !== null && v !== ''))
-        .map(row => 
+        .map(row =>
           row.values
             .map((value, index) => ({
               column: tableData!.columns[index],
@@ -387,7 +393,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, tableSchema, data,
 
   const generatePreviewQueries = async (): Promise<string[]> => {
     if (!tableName) return [];
-    
+
     try {
       const operations = createBatchOperations();
       const queries = await invoke('preview_table_changes', {
@@ -425,7 +431,7 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, tableSchema, data,
 
       // Create batch operations
       const operations = createBatchOperations();
-      
+
       // Execute all operations in a single batch
       const result = await invoke('execute_table_batch_operations', {
         connectionId,
@@ -546,10 +552,14 @@ const ContentView: React.FC<ContentViewProps> = ({ tableName, tableSchema, data,
               filter: true,
               editable: false,
               minWidth: 120,
-              width: 150,
+              flex: 1,
               suppressAutoSize: true,
-              suppressSizeToFit: true
+              suppressSizeToFit: false
             }}
+            suppressHorizontalScroll={false}
+            alwaysShowHorizontalScroll={false}
+            suppressScrollOnNewData={true}
+            ensureDomOrder={true}
             onGridReady={onGridReady}
             onCellEditingStopped={onCellEditingStopped}
             onRowDragEnd={onRowDragEnd}
